@@ -1,24 +1,151 @@
+// Usage: Apply a Studio theme at the scene root and use card() for rounded surfaces.
 import SwiftUI
 
-/// The app-wide card look: rounded corners, subtle surface, soft shadow.
-/// Uses semantic colors only so light/dark follows the system automatically.
+enum StudioTheme: String, CaseIterable, Identifiable {
+    case riceCake, mangoIce, bubbleTea, friedStinkyTofu
+
+    static let preferenceKey = "studio.appearance.theme"
+    static let toppingsKey = "studio.appearance.toppings"
+    // Keep the white ice and brown sugar from the original palettes by default.
+    static let defaultToppings = StudioTheme.mangoIce.toppingMask | StudioTheme.bubbleTea.toppingMask
+    var id: String { rawValue }
+
+    var title: String {
+        switch self {
+        case .riceCake: return "豬血糕"
+        case .mangoIce: return "芒果冰"
+        case .bubbleTea: return "珍奶"
+        case .friedStinkyTofu: return "炸臭豆腐"
+        }
+    }
+
+    func subtitle(toppings: Int) -> String {
+        let hasTopping = toppings & toppingMask != 0
+        switch self {
+        case .riceCake:
+            return hasTopping ? tr("Dark plum and cilantro green", "深梅色與香菜綠")
+                              : tr("Dark plum and peanut", "深梅色與花生暖色")
+        case .mangoIce:
+            return hasTopping ? tr("Mango gold and snow ice", "芒果金與雪花白")
+                              : tr("Warm mango gold", "暖芒果金")
+        case .bubbleTea:
+            return hasTopping ? tr("Milk tea and brown sugar", "奶茶色與黑糖棕")
+                              : tr("Light milk tea and soft tea brown", "淺奶茶色與柔和茶棕")
+        case .friedStinkyTofu:
+            return hasTopping ? tr("Fried stinky tofu · chili red", "酥炸豆腐與辣椒紅")
+                              : tr("Fried stinky tofu · crispy gold", "酥炸金與豆腐奶油色")
+        }
+    }
+
+    var toppingMask: Int {
+        switch self {
+        case .riceCake: return 1 << 0
+        case .mangoIce: return 1 << 1
+        case .bubbleTea: return 1 << 2
+        case .friedStinkyTofu: return 1 << 3
+        }
+    }
+
+    var toppingTitle: String {
+        switch self {
+        case .riceCake: return tr("Add cilantro · 香菜", "加香菜")
+        case .mangoIce: return tr("Add snow ice · 雪花", "加雪花")
+        case .bubbleTea: return tr("Add pearls · 珍珠", "加珍珠")
+        case .friedStinkyTofu: return tr("Make it spicy · 加辣", "加辣")
+        }
+    }
+
+    func palette(toppings: Int) -> StudioPalette {
+        let hasTopping = toppings & toppingMask != 0
+        let colors: (background: UInt32, surface: UInt32, ink: UInt32, accent: UInt32)
+        switch self {
+        case .riceCake:
+            colors = (0x21171C, 0x34242B, 0xFAEEE8, hasTopping ? 0xB8D698 : 0xF0B99A)
+        case .mangoIce:
+            colors = hasTopping ? (0xFFF0CF, 0xFFFAEF, 0x342712, 0x985000)
+                                : (0xF4D995, 0xFDE6B4, 0x342712, 0x874600)
+        case .bubbleTea:
+            colors = hasTopping ? (0xEEE0D3, 0xFAF2E8, 0x31221D, 0x79452F)
+                                : (0xF3E8DD, 0xFBF2E7, 0x35261F, 0x855840)
+        case .friedStinkyTofu:
+            colors = hasTopping ? (0xF9E3DA, 0xFFF1E5, 0x391E1B, 0xA42624)
+                                : (0xF6E2B7, 0xFFF2D1, 0x34251C, 0x805016)
+        }
+        return StudioPalette(background: color(colors.background), surface: color(colors.surface),
+                             ink: color(colors.ink), accent: color(colors.accent),
+                             scheme: self == .riceCake ? .dark : .light)
+    }
+
+    private func color(_ hex: UInt32) -> Color {
+        Color(red: Double((hex >> 16) & 255) / 255,
+              green: Double((hex >> 8) & 255) / 255,
+              blue: Double(hex & 255) / 255)
+    }
+}
+
+struct StudioPalette {
+    let background: Color
+    let surface: Color
+    let ink: Color
+    let accent: Color
+    let scheme: ColorScheme
+}
+
+private struct StudioThemeKey: EnvironmentKey {
+    static let defaultValue = StudioTheme.riceCake.palette(toppings: StudioTheme.defaultToppings)
+}
+
+extension EnvironmentValues {
+    var studioTheme: StudioPalette {
+        get { self[StudioThemeKey.self] }
+        set { self[StudioThemeKey.self] = newValue }
+    }
+}
+
 struct CardStyle: ViewModifier {
+    @Environment(\.studioTheme) private var theme
     var padding: CGFloat = 14
 
     func body(content: Content) -> some View {
         content
             .padding(padding)
-            .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color(nsColor: .controlBackgroundColor))
-                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
-            )
+            .background {
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(theme.surface)
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 16, style: .continuous)
+                            .strokeBorder(theme.ink.opacity(0.11))
+                    }
+            }
+    }
+}
+
+struct StudioProminentButtonStyle: ButtonStyle {
+    @Environment(\.studioTheme) private var theme
+    @Environment(\.isEnabled) private var enabled
+
+    func makeBody(configuration: Configuration) -> some View {
+        configuration.label
+            .font(.callout.weight(.semibold))
+            .padding(.horizontal, 12)
+            .padding(.vertical, 7)
+            .foregroundStyle(enabled ? theme.background : theme.ink.opacity(0.65))
+            .background(enabled ? theme.accent : theme.ink.opacity(0.12),
+                        in: RoundedRectangle(cornerRadius: 10))
+            .opacity(configuration.isPressed && enabled ? 0.82 : 1)
     }
 }
 
 extension View {
     func card(padding: CGFloat = 14) -> some View {
         modifier(CardStyle(padding: padding))
+    }
+
+    func studioAppearance(_ theme: StudioPalette) -> some View {
+        environment(\.studioTheme, theme)
+            .preferredColorScheme(theme.scheme)
+            .tint(theme.accent)
+            .accentColor(theme.accent)
     }
 }
 

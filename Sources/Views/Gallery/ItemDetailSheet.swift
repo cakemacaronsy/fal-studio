@@ -1,3 +1,4 @@
+// Usage: Presents a Studio editing view with themed primary controls.
 import SwiftUI
 import AVKit
 
@@ -147,7 +148,7 @@ struct ItemDetailSheet: View {
                             .frame(maxWidth: .infinity)
                     }
                     .controlSize(.large)
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(StudioProminentButtonStyle())
                 }
 
                 Button {

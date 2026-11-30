@@ -1,8 +1,10 @@
+// Usage: Displays a single gallery item on a rounded Studio surface.
 import SwiftUI
 
 /// One card on the gallery wall: thumbnail with hover Download/Delete for
 /// finished works, a spinner card while generating, error card on failure.
 struct GalleryCardView: View {
+    @Environment(\.studioTheme) private var theme
     let item: GalleryItem
     let onSelect: () -> Void
 
@@ -19,11 +21,11 @@ struct GalleryCardView: View {
         content
             .frame(height: cardHeight)
             .frame(maxWidth: .infinity)
-            .clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .background(
-                RoundedRectangle(cornerRadius: 14, style: .continuous)
-                    .fill(Color(nsColor: .controlBackgroundColor))
-                    .shadow(color: .black.opacity(0.08), radius: 8, y: 2)
+                RoundedRectangle(cornerRadius: 16, style: .continuous)
+                    .fill(theme.surface)
+                    .overlay { RoundedRectangle(cornerRadius: 16).strokeBorder(theme.ink.opacity(0.11)) }
             )
             .onHover { hovering in
                 withAnimation(.easeInOut(duration: 0.12)) {

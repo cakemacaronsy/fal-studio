@@ -1,3 +1,4 @@
+// Usage: Presents a Studio editing view with themed primary controls.
 import SwiftUI
 import AppKit
 
@@ -94,7 +95,7 @@ struct AnnotationEditor: View {
                     }
                     dismiss()
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(StudioProminentButtonStyle())
                 .disabled(marks.isEmpty)
             }
             .padding(10)

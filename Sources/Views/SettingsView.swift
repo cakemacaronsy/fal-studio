@@ -1,3 +1,4 @@
+// Usage: Choose a theme and toppings in Studio Settings → Appearance.
 import SwiftUI
 
 struct SettingsView: View {
@@ -6,10 +7,96 @@ struct SettingsView: View {
         TabView {
             GeneralSettingsView()
                 .tabItem { Label(tr("General", "一般"), systemImage: "gearshape") }
+            AppearanceSettingsView()
+                .tabItem { Label(tr("Appearance", "外觀"), systemImage: "paintpalette") }
             ModelsSettingsView()
                 .tabItem { Label(tr("Models", "模型"), systemImage: "square.stack.3d.up") }
         }
         .frame(width: 480)
+    }
+}
+
+private struct AppearanceSettingsView: View {
+    @AppStorage(StudioTheme.preferenceKey) private var theme: StudioTheme = .riceCake
+    @AppStorage(StudioTheme.toppingsKey) private var toppings = StudioTheme.defaultToppings
+
+    var body: some View {
+        let palette = theme.palette(toppings: toppings)
+        VStack(alignment: .leading, spacing: 12) {
+            Text(tr("Studio theme", "Studio 主題"))
+                .font(.system(.title2, design: .rounded, weight: .semibold))
+                .foregroundStyle(palette.ink)
+                .accessibilityAddTraits(.isHeader)
+
+            ForEach(StudioTheme.allCases) { candidate in
+                Button {
+                    theme = candidate
+                } label: {
+                    themeRow(candidate)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel(candidate.title)
+                .accessibilityHint(candidate.subtitle(toppings: toppings))
+                .accessibilityAddTraits(theme == candidate ? .isSelected : [])
+                if theme == candidate {
+                    Toggle(candidate.toppingTitle, isOn: toppingBinding(for: candidate))
+                        .toggleStyle(.switch)
+                        .font(.callout)
+                        .padding(.horizontal, 12)
+                        .padding(.bottom, 2)
+                }
+            }
+        }
+        .padding(22)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .topLeading)
+        .background(palette.background)
+    }
+
+    private func toppingBinding(for candidate: StudioTheme) -> Binding<Bool> {
+        Binding(get: { toppings & candidate.toppingMask != 0 }, set: { enabled in
+            if enabled { toppings |= candidate.toppingMask }
+            else { toppings &= ~candidate.toppingMask }
+        })
+    }
+
+    private func themeRow(_ candidate: StudioTheme) -> some View {
+        let palette = candidate.palette(toppings: toppings)
+        return HStack(spacing: 12) {
+            HStack(spacing: 3) {
+                swatch(palette.background, outline: palette.ink)
+                swatch(palette.surface, outline: palette.ink)
+                swatch(palette.ink, outline: palette.ink)
+                swatch(palette.accent, outline: palette.ink)
+            }
+            .accessibilityHidden(true)
+            VStack(alignment: .leading, spacing: 4) {
+                Text(candidate.title)
+                    .font(.system(.headline, design: .rounded))
+                Text(candidate.subtitle(toppings: toppings))
+                    .font(.callout)
+            }
+            .foregroundStyle(palette.ink)
+            Spacer()
+            Image(systemName: theme == candidate ? "checkmark.circle.fill" : "circle")
+                .font(.title3)
+                .foregroundStyle(palette.accent)
+                .accessibilityHidden(true)
+        }
+        .padding(12)
+        .background(palette.surface, in: RoundedRectangle(cornerRadius: 14))
+        .overlay {
+            RoundedRectangle(cornerRadius: 14)
+                .strokeBorder(theme == candidate ? palette.accent : palette.ink.opacity(0.18),
+                              lineWidth: theme == candidate ? 2 : 1)
+        }
+        .contentShape(RoundedRectangle(cornerRadius: 14))
+    }
+
+    private func swatch(_ color: Color, outline: Color) -> some View {
+        RoundedRectangle(cornerRadius: 4)
+            .fill(color)
+            .overlay { RoundedRectangle(cornerRadius: 4).strokeBorder(outline.opacity(0.25)) }
+            .frame(width: 13, height: 26)
     }
 }
 
@@ -109,13 +196,13 @@ struct GeneralSettingsView: View {
                                   "安裝 \(version)（\(build)）並重新啟動")) {
                             updater.applyLocalUpdate()
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(StudioProminentButtonStyle())
                         .controlSize(.small)
                     case .remoteRelease(let tag, _):
                         Button(tr("Download \(tag)", "下載 \(tag)")) {
                             updater.openRemoteUpdate()
                         }
-                        .buttonStyle(.borderedProminent)
+                        .buttonStyle(StudioProminentButtonStyle())
                         .controlSize(.small)
                     case .unknown:
                         EmptyView()
@@ -318,7 +405,7 @@ struct CustomModelEditor: View {
                 Button(tr("Cancel", "取消")) { dismiss() }
                 Spacer()
                 Button(tr("Save", "儲存")) { save() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(StudioProminentButtonStyle())
             }
             .padding(12)
         }

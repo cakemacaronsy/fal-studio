@@ -1,6 +1,8 @@
+// Usage: Displays model controls and prompt editing on the selected theme.
 import SwiftUI
 
 struct ControlPanelView: View {
+    @Environment(\.studioTheme) private var theme
     @Environment(GenerationDraft.self) private var draft
     @Environment(GenerationManager.self) private var generator
 
@@ -31,14 +33,14 @@ struct ControlPanelView: View {
             GenerateBar(draft: draft)
                 .padding(16)
         }
-        .background(Color(nsColor: .windowBackgroundColor))
+        .background(theme.background)
     }
 
     private var modelPicker: some View {
         VStack(alignment: .leading, spacing: 6) {
             Text(tr("Model", "模型"))
-                .font(.caption)
-                .foregroundStyle(.secondary)
+                .font(.system(.headline, design: .rounded))
+                .foregroundStyle(theme.ink)
             Picker(tr("Model", "模型"), selection: Binding(
                 get: { draft.modelID },
                 set: { draft.selectModel($0) }
@@ -57,8 +59,8 @@ struct ControlPanelView: View {
         VStack(alignment: .leading, spacing: 6) {
             HStack {
                 Text(tr("Prompt", "提示詞"))
-                    .font(.caption)
-                    .foregroundStyle(.secondary)
+                    .font(.system(.headline, design: .rounded))
+                    .foregroundStyle(theme.ink)
                 Spacer()
                 improveControls
             }
@@ -67,7 +69,7 @@ struct ControlPanelView: View {
                     get: { draft.prompt },
                     set: { draft.prompt = $0 }
                 ))
-                .font(.body)
+                .font(.system(size: 14))
                 .scrollContentBackground(.hidden)
                 .frame(minHeight: 96, maxHeight: 180)
                 if draft.prompt.isEmpty {
@@ -157,6 +159,7 @@ struct ControlPanelView: View {
 // MARK: - Mode tabs
 
 struct ModeTabBar: View {
+    @Environment(\.studioTheme) private var theme
     @Bindable var draft: GenerationDraft
 
     var body: some View {
@@ -165,8 +168,8 @@ struct ModeTabBar: View {
             tab(tr("Video", "影片"), systemImage: "film", kind: .video)
         }
         .padding(4)
-        .background(Capsule().fill(Color(nsColor: .controlBackgroundColor))
-            .shadow(color: .black.opacity(0.06), radius: 4, y: 1))
+        .background(theme.surface, in: Capsule())
+        .overlay { Capsule().strokeBorder(theme.ink.opacity(0.11)).allowsHitTesting(false) }
     }
 
     private func tab(_ title: String, systemImage: String, kind: MediaKind) -> some View {
@@ -373,7 +376,7 @@ struct GenerateBar: View {
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)
                 }
-                .buttonStyle(.borderedProminent)
+                .buttonStyle(StudioProminentButtonStyle())
                 .controlSize(.large)
                 .disabled(blockedReason != nil)
             }

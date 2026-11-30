@@ -1,8 +1,10 @@
+// Usage: Displays gallery sections in the selected Studio theme.
 import SwiftUI
 
 /// The gallery wall (作品牆): this session's works up top, older works
 /// grouped in a collapsible "Past generations" section.
 struct GalleryView: View {
+    @Environment(\.studioTheme) private var theme
     enum MediaFilter: String, CaseIterable {
         case all, images, videos
 
@@ -93,7 +95,7 @@ struct GalleryView: View {
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .background(Color(nsColor: .underPageBackgroundColor))
+        .background(theme.background)
         .sheet(item: $selectedItem) { item in
             ItemDetailSheet(item: item)
         }
@@ -137,7 +139,8 @@ struct GalleryView: View {
     private func sectionHeader(_ title: String, count: Int) -> some View {
         HStack(spacing: 6) {
             Text(title)
-                .font(.caption.weight(.semibold))
+                .font(.system(.subheadline, design: .rounded, weight: .semibold))
+                .foregroundStyle(theme.ink)
             Text("\(count)")
                 .font(.caption2.weight(.semibold))
                 .padding(.horizontal, 6)

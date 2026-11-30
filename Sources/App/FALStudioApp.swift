@@ -1,7 +1,10 @@
+// Usage: Launch the main and Settings windows with the saved Studio appearance.
 import SwiftUI
 
 @main
 struct FALStudioApp: App {
+    @AppStorage(StudioTheme.preferenceKey) private var theme: StudioTheme = .riceCake
+    @AppStorage(StudioTheme.toppingsKey) private var toppings = StudioTheme.defaultToppings
     @State private var library: LibraryStore
     @State private var generator: GenerationManager
     @State private var draft = GenerationDraft()
@@ -19,9 +22,11 @@ struct FALStudioApp: App {
                 .environment(generator)
                 .environment(draft)
                 .frame(minWidth: 880, minHeight: 560)
+                .studioAppearance(theme.palette(toppings: toppings))
         }
         Settings {
             SettingsView()
+                .studioAppearance(theme.palette(toppings: toppings))
         }
     }
 }
