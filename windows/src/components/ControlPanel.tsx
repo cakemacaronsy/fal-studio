@@ -74,7 +74,7 @@ export default function ControlPanel({
           </div>
           <ModelPicker catalogRevision={appleTokenCatalog.revision} />
           <button className="plain-button" onClick={() => void openExternalURL("https://github.com/cakemacaronsy/fal-studio/blob/main/MODELS.md")}>
-            {tr("Browse all AppleToken models", "瀏覽所有 AppleToken 模型")}
+            {tr("Browse all image and video models", "瀏覽所有圖片與影片模型")}
           </button>
         </div>
 

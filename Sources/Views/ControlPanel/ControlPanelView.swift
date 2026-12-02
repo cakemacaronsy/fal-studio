@@ -57,7 +57,7 @@ struct ControlPanelView: View {
                 }
             }
             .labelsHidden()
-            Link(tr("Browse all AppleToken models", "瀏覽所有 AppleToken 模型"),
+            Link(tr("Browse all image and video models", "瀏覽所有圖片與影片模型"),
                  destination: URL(string: "https://github.com/cakemacaronsy/fal-studio/blob/main/MODELS.md")!)
                 .font(.caption)
         }
