@@ -111,10 +111,10 @@ final class ModelStore {
     /// Picker entries: ONE per model family (variant endpoints resolve from
     /// the provided reference images), plus the user's custom models.
     func choices(for kind: MediaKind) -> [ModelChoice] {
-        ModelCatalog.families
+        appleToken.specs.filter { $0.kind == kind }.map { ModelChoice(id: $0.id, displayName: $0.displayName) }
+        + ModelCatalog.families
             .filter { $0.kind == kind }
             .map { ModelChoice(id: $0.id, displayName: $0.displayName) }
-        + appleToken.specs.filter { $0.kind == kind }.map { ModelChoice(id: $0.id, displayName: $0.displayName) }
         + customModels
             .filter { $0.kind == kind }
             .map { ModelChoice(id: $0.specID,

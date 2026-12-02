@@ -4,7 +4,8 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { MediaKind, ParameterSpec, boolValue, intValue, stringValue } from "../lib/types";
-import { families } from "../lib/catalog";
+import { openExternalURL } from "../lib/platform";
+import { availableForKey, families } from "../lib/catalog";
 import {
   draftEstimatedCost,
   draftSpec,
@@ -49,7 +50,7 @@ export default function ControlPanel({
           `AppleToken · ${appleTokenCatalog.count} live`,
           `AppleToken · ${appleTokenCatalog.count} 個即時模型`
         )
-      : tr("AppleToken · connect in Settings", "AppleToken · 請至設定連線");
+      : tr(`AppleToken · ${appleTokenCatalog.count} bundled`, `AppleToken · 內建 ${appleTokenCatalog.count} 個模型`);
 
   return (
     <>
@@ -72,6 +73,9 @@ export default function ControlPanel({
             </button>
           </div>
           <ModelPicker catalogRevision={appleTokenCatalog.revision} />
+          <button className="plain-button" onClick={() => void openExternalURL("https://github.com/cakemacaronsy/fal-studio/blob/main/MODELS.md")}>
+            {tr("Browse all AppleToken models", "瀏覽所有 AppleToken 模型")}
+          </button>
         </div>
 
         {maxRefImages(draft) > 0 && <RefDropZone />}
@@ -158,13 +162,14 @@ function ModelPicker({ catalogRevision }: { catalogRevision: number }) {
               className={`model-picker-option${isSelected ? " selected" : ""}`}
               key={family.id}
               role="option"
+              disabled={!availableForKey(family.id)}
               aria-selected={isSelected}
               onClick={() => choose(family.id)}
             >
               <span className="model-picker-check" aria-hidden="true">
                 {isSelected ? "✓" : ""}
               </span>
-              <span>{family.displayName}</span>
+              <span>{family.displayName}{!availableForKey(family.id) && tr(" · unavailable for this key", " · 此金鑰無法使用")}</span>
             </button>
           );
         })}
@@ -409,7 +414,9 @@ function GenerateBar() {
     pendingQuote !== null && pendingQuote.fingerprint !== fingerprint;
 
   let blockedReason: string | null = null;
-  if (!isAppleToken && !mockMode && !hasKey) {
+  if (!availableForKey(draft.modelID)) {
+    blockedReason = tr("Unavailable for this AppleToken key", "此 AppleToken 金鑰無法使用");
+  } else if (!isAppleToken && !mockMode && !hasKey) {
     blockedReason = tr("Add your FAL key in Settings ⚙︎", "請在設定 ⚙︎ 加入你的 FAL 金鑰");
   } else if (
     isAppleToken &&

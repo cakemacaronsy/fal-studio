@@ -8,6 +8,9 @@ import {
   ModelSpec,
   ParameterSpec,
 } from "./types";
+import snapshot from "../../../Sources/AppleTokenModels.json";
+import { parseModels } from "./appleTokenModels";
+import type { JSONValue } from "./types";
 import { Pricing } from "./pricing";
 
 // MARK: Shared option lists
@@ -270,7 +273,7 @@ function liveVideoDefinition(model: AppleTokenCatalogModel): AppleTokenVideoDefi
   );
   return {
     id: model.id,
-    label: humanizeAppleTokenLabel(model.label),
+    label: humanizeAppleTokenLabel(model.label) + " · " + model.ref.split("/")[0],
     mode,
     durations: allowedSeconds ?? boundedSeconds,
     resolutions: model.constraints.resolutions,
@@ -284,7 +287,7 @@ function liveVideoDefinition(model: AppleTokenCatalogModel): AppleTokenVideoDefi
 function liveImageDefinition(model: AppleTokenCatalogModel): AppleTokenImageDefinition {
   return {
     id: model.id,
-    label: humanizeAppleTokenLabel(model.label),
+    label: humanizeAppleTokenLabel(model.label) + " · " + model.ref.split("/")[0],
     sizes: model.constraints.sizes ?? [],
     price: model.pricing.from ?? 0,
     responseFormat: model.constraints.responseFormats?.includes("b64_json") ? "b64_json" : "url",
@@ -330,7 +333,16 @@ function buildLiveAppleTokenCatalog(models: AppleTokenCatalogModel[]): {
 
 // MARK: Catalog
 
+const bundledModels = parseModels(snapshot as unknown as JSONValue[]);
+const bundledCatalog = buildLiveAppleTokenCatalog(bundledModels);
+let accountFamilies: Set<string> | null = null;
+
+export function availableForKey(id: string): boolean {
+  return !id.startsWith("fam-appletoken-") || accountFamilies === null || accountFamilies.has(id);
+}
+
 export const allSpecs: ModelSpec[] = [
+  ...bundledCatalog.specs,
   // ---- Images (sync fal.run) ----
   {
     id: "grok",
@@ -789,6 +801,7 @@ export function defaultModelID(kind: MediaKind): string {
 // from the reference images the user provides.
 
 export const families: ModelFamily[] = [
+  ...bundledCatalog.families,
   { id: "fam-grok", displayName: "Grok Imagine v2", kind: "image", baseSpecID: "grok", multipleSpecID: "grok-edit" },
   { id: "fam-seedream", displayName: "Seedream 5.0 Pro", kind: "image", baseSpecID: "seedream", multipleSpecID: "seedream-edit" },
   { id: "fam-gpt", displayName: "GPT Image 2 (ChatGPT)", kind: "image", baseSpecID: "gpt-image", multipleSpecID: "gpt-image-edit" },
@@ -805,21 +818,26 @@ export const families: ModelFamily[] = [
   { id: "fam-ltx-fast", displayName: "LTX-2.5 Fast", kind: "video", baseSpecID: "ltx-fast", startEndSpecID: "ltx-fast-i2v" },
 ];
 
-let appleTokenSpecCount = 0;
-let appleTokenFamilyCount = 0;
+let appleTokenSpecCount = bundledCatalog.specs.length;
+let appleTokenFamilyCount = bundledCatalog.families.length;
 
 /** Replace only the AppleToken slice of the catalog with the models enabled
  * for the current account. FAL entries and the offline fallback stay intact. */
-export function replaceAppleTokenCatalog(models: AppleTokenCatalogModel[]): {
+export function replaceAppleTokenCatalog(models: AppleTokenCatalogModel[] | null): {
   imageCount: number;
   videoCount: number;
 } {
-  const live = buildLiveAppleTokenCatalog(models);
+  const active = buildLiveAppleTokenCatalog(models ?? bundledModels);
+  accountFamilies = models === null ? null : new Set(active.families.map(f => f.id));
+  const ids = new Set((models ?? []).map(m => m.id));
+  const live = models === null ? bundledCatalog : buildLiveAppleTokenCatalog([
+    ...models, ...bundledModels.filter(m => !ids.has(m.id))
+  ]);
   allSpecs.splice(0, appleTokenSpecCount, ...live.specs);
   families.splice(0, appleTokenFamilyCount, ...live.families);
   appleTokenSpecCount = live.specs.length;
   appleTokenFamilyCount = live.families.length;
-  return { imageCount: live.imageCount, videoCount: live.videoCount };
+  return { imageCount: active.imageCount, videoCount: active.videoCount };
 }
 
 export function familyFor(id: string): ModelFamily | undefined {
@@ -835,6 +853,7 @@ export function familyIDForSpecID(specID: string): string | undefined {
 }
 
 export function defaultFamilyID(kind: MediaKind): string {
-  return families.find(f => f.kind === kind && f.id.startsWith("fam-appletoken-"))?.id
+  return families.find(f => f.kind === kind && f.id.startsWith("fam-appletoken-") && availableForKey(f.id))?.id
+    ?? bundledCatalog.families.find(f => f.kind === kind)?.id
     ?? (kind === "image" ? "fam-grok" : "fam-seedance");
 }

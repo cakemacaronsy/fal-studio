@@ -3,14 +3,14 @@ import ControlPanel from "./components/ControlPanel";
 import Gallery from "./components/Gallery";
 import SettingsModal from "./components/SettingsModal";
 import {
-  defaultFamilyID,
+  availableForKey, defaultFamilyID,
   familyFor,
   replaceAppleTokenCatalog,
 } from "./lib/catalog";
 import { listAppleTokenModels } from "./lib/appleTokenClient";
 import { useDraft } from "./lib/draft";
 import { initLibrary } from "./lib/library";
-import { effectiveKey, refreshKeyState } from "./lib/keyStore";
+import { refreshKeyState } from "./lib/keyStore";
 import { checkOnLaunch, openRemoteUpdate, useUpdater } from "./lib/updater";
 import { useSettings } from "./lib/settings";
 import { tr } from "./lib/lang";
@@ -36,7 +36,7 @@ export default function App() {
       if (current !== revision.current || requestSignal.aborted) return;
       const summary = replaceAppleTokenCatalog(models);
       const draft = useDraft.getState();
-      const nextModel = familyFor(draft.modelID) && (draft.modelID.startsWith("fam-appletoken-") || (await effectiveKey()))
+      const nextModel = familyFor(draft.modelID) && availableForKey(draft.modelID)
         ? draft.modelID
         : defaultFamilyID(draft.mode);
       draft.selectModel(nextModel);
@@ -48,12 +48,14 @@ export default function App() {
       }));
     } catch (error) {
       if (requestSignal.aborted || current !== revision.current) return;
-      replaceAppleTokenCatalog([]);
+      const summary = replaceAppleTokenCatalog(null);
       const draft = useDraft.getState();
       if (!familyFor(draft.modelID)) draft.selectModel(defaultFamilyID(draft.mode));
       setCatalogState((state) => ({
         ...state,
         status: "offline",
+        count: summary.imageCount + summary.videoCount,
+        revision: state.revision + 1,
         error: error instanceof Error ? error.message : String(error),
       }));
     }

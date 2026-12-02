@@ -28,6 +28,7 @@
 		82F5F230059283F9E84E2800 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = E25F89F4D46BFF06533F2289 /* ContentView.swift */; };
 		8755A99D67CD06619520E41E /* CardStyle.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED810ED33818DDBEB4F7B439 /* CardStyle.swift */; };
 		875BEED2D81B4DE2DA7AD89B /* GalleryCardView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4344E519F9D7AC3F7DE671C6 /* GalleryCardView.swift */; };
+		8C107819782C108412137E3A /* AppleTokenModels.json in Resources */ = {isa = PBXBuildFile; fileRef = 27FC178F2F51B5CFF5A8DD69 /* AppleTokenModels.json */; };
 		8E9EB67E3B1449FF371ADC32 /* ControlPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = C969F86B631585EE732D346C /* ControlPanelView.swift */; };
 		8F9ECAF21A30FFA0CA0201BF /* PlayerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 158EBDDCDD511EC11468D751 /* PlayerView.swift */; };
 		A193F02DC27EFB6BB5FD22A5 /* AspectGlyph.swift in Sources */ = {isa = PBXBuildFile; fileRef = 90EF4380FEB501335BFB274C /* AspectGlyph.swift */; };
@@ -52,6 +53,7 @@
 		158EBDDCDD511EC11468D751 /* PlayerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PlayerView.swift; sourceTree = "<group>"; };
 		16D147E259268393F239815A /* PromptImprover.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = PromptImprover.swift; sourceTree = "<group>"; };
 		183E1D4720C35CCA29342839 /* RemoteMediaCatalog.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = RemoteMediaCatalog.swift; sourceTree = "<group>"; };
+		27FC178F2F51B5CFF5A8DD69 /* AppleTokenModels.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = AppleTokenModels.json; sourceTree = "<group>"; };
 		29366B89CDCE4D09D5CB36B5 /* GenerationDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationDraft.swift; sourceTree = "<group>"; };
 		2D8DB93CEC4E69664C6FC5AB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
 		3A60776A3622833FC89455C9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
@@ -210,6 +212,7 @@
 		E8233EA7C821FBCCB7EE8EF6 /* Sources */ = {
 			isa = PBXGroup;
 			children = (
+				27FC178F2F51B5CFF5A8DD69 /* AppleTokenModels.json */,
 				3A60776A3622833FC89455C9 /* Assets.xcassets */,
 				8C5FDBE8E33ABD12AB76256E /* App */,
 				6911D64235E583431C5C62AA /* Models */,
@@ -280,6 +283,7 @@
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
+				8C107819782C108412137E3A /* AppleTokenModels.json in Resources */,
 				7FA5C5C5779AF119E63E2DBC /* Assets.xcassets in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -380,7 +384,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "FAL Studio";
@@ -466,7 +470,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.5;
+				MARKETING_VERSION = 1.6;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

@@ -14,7 +14,7 @@ struct RefImage: Identifiable {
 final class GenerationDraft {
     var mode: MediaKind = .image
     /// A family id ("fam-seedance") or a custom model's spec id.
-    var modelID: String = ModelCatalog.defaultFamilyID(for: .image)
+    var modelID: String = ModelStore.shared.appleToken.defaultID(for: .image)
     var prompt: String = ""
     var paramValues: [String: JSONValue] = [:]
     var refImages: [RefImage] = []
@@ -67,9 +67,8 @@ final class GenerationDraft {
     func selectMode(_ newMode: MediaKind) {
         guard newMode != mode else { return }
         mode = newMode
-        if (modelID.hasPrefix("appletoken-") || KeychainStore.effectiveKey == nil),
-           let first = ModelStore.shared.appleToken.specs.first(where: { $0.kind == newMode }) {
-            selectModel(first.id)
+        if modelID.hasPrefix("appletoken-") {
+            selectModel(ModelStore.shared.appleToken.defaultID(for: newMode))
         } else { selectModel(ModelCatalog.defaultFamilyID(for: newMode)) }
     }
 
@@ -211,13 +210,20 @@ final class GenerationDraft {
 
     // MARK: Gallery interactions
 
-    /// One-click image→video (OpenArt-style): jump to Seedance with this
-    /// image as the start frame — the family resolves to image-to-video.
+    private var videoModelForReference: String {
+        let catalog = ModelStore.shared.appleToken
+        if modelID.hasPrefix("appletoken-"),
+           let candidate = catalog.specs.first(where: { $0.kind == .video && $0.refImages != .none && catalog.accountIDs?.contains($0.id) != false }) {
+            return candidate.id
+        }
+        return ModelCatalog.defaultFamilyID(for: .video)
+    }
+
     func makeVideo(from fileURL: URL) {
         mode = .video
         refImages = []
         endImage = nil
-        selectModel(ModelCatalog.defaultFamilyID(for: .video))
+        selectModel(videoModelForReference)
         addRefImages(urls: [fileURL])
     }
 
@@ -226,7 +232,7 @@ final class GenerationDraft {
     func useAsReference(fileURL: URL) {
         if maxRefImages == 0 {
             mode = .video
-            selectModel(ModelCatalog.defaultFamilyID(for: .video))
+            selectModel(videoModelForReference)
         }
         if maxRefImages == 1 {
             refImages = []
@@ -243,7 +249,7 @@ final class GenerationDraft {
             || ModelStore.shared.spec(for: item.modelID) != nil {
             selectModel(item.modelID)
         } else {
-            selectModel(ModelCatalog.defaultFamilyID(for: item.kind))
+            selectModel(ModelStore.shared.appleToken.defaultID(for: item.kind))
         }
         prompt = item.prompt
         promptBackup = nil

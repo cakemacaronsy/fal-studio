@@ -9,6 +9,8 @@ type a prompt, press Generate. Drop an image in and the app automatically
 switches to the right endpoint (image-to-video, edit, or multi-reference)
 without you having to know which is which.
 
+AppleToken is the default on Mac and Windows. The image and video pickers include a bundled catalog from the first launch. Connect your key in Settings to check which routes your account can use. [Browse every AppleToken model and provider route](MODELS.md).
+
 ## Install (no build required)
 
 On Windows x64, download and run the `.exe` installer from [Releases](https://github.com/cakemacaronsy/fal-studio/releases/latest). On Mac:

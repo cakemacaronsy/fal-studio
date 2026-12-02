@@ -96,23 +96,42 @@ nonisolated extension JSONValue {
 
 @Observable
 final class RemoteMediaCatalog {
-    private(set) var specs: [ModelSpec] = []
+    private let bundled: [ModelSpec]
+    private(set) var specs: [ModelSpec]
+    private(set) var accountIDs: Set<String>?
+
+    init() {
+        let url = Bundle.main.url(forResource: "AppleTokenModels", withExtension: "json")
+        let rows = url.flatMap { try? Data(contentsOf: $0) }
+            .flatMap { try? JSONDecoder().decode([[String: JSONValue]].self, from: $0) } ?? []
+        bundled = rows.filter(Self.supported).compactMap(Self.spec)
+        specs = bundled
+    }
+
+    func defaultID(for kind: MediaKind) -> String {
+        specs.first { $0.kind == kind && accountIDs?.contains($0.id) != false }?.id
+            ?? specs.first { $0.kind == kind }?.id ?? ModelCatalog.defaultFamilyID(for: kind)
+    }
+
     private(set) var status = ""
     private var revision = 0
 
     func refresh() async {
         revision += 1
         let current = revision
-        guard let key = KeychainStore.appleTokenKey else { specs = []; status = ""; return }
+        guard let key = KeychainStore.appleTokenKey else { specs = bundled; accountIDs = nil; status = ""; return }
         status = tr("Connecting…", "連線中…")
         do {
             let data = try await MediaHTTP(apiKey: key, base: "https://appletoken.app/v2").json("/models")
             guard case .array(let rows) = data["data"] else { throw MediaAPIError.message("Unreadable AppleToken catalog") }
             guard current == revision else { return }
-            specs = rows.map(\.objectValue).filter(Self.supported).compactMap(Self.spec)
-            status = "AppleToken · \(specs.count) " + tr("models", "個模型")
+            let live = rows.map(\.objectValue).filter(Self.supported).compactMap(Self.spec)
+            let ids = Set(live.map(\.id))
+            accountIDs = ids
+            specs = live + bundled.filter { !ids.contains($0.id) }
+            status = "AppleToken · \(live.count) " + tr("models", "個模型")
         } catch {
-            if current == revision { specs = []; status = error.localizedDescription }
+            if current == revision { specs = bundled; accountIDs = nil; status = error.localizedDescription }
         }
     }
 
@@ -222,7 +241,7 @@ final class RemoteMediaCatalog {
             }
         }
         if let audioPolicy { fixedPayload["generate_audio"] = .bool(audioPolicy) }
-        return ModelSpec(id: "appletoken-" + id, displayName: "AppleToken · " + title,
+        return ModelSpec(id: "appletoken-" + id, displayName: "AppleToken · " + title + " · " + (ref.split(separator: "/").first.map(String.init) ?? "AppleToken"),
                          kind: kind, endpoint: id, queued: kind == .video,
                          refImages: support, refPayloadKey: refs > 0 ? "image_urls" : (frames > 0 ? "image_url" : nil),
                          endImagePayloadKey: frames > 1 ? "end_image_url" : nil, fixedPayload: fixedPayload,

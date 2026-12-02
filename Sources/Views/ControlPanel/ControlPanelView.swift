@@ -34,13 +34,10 @@ struct ControlPanelView: View {
                 .padding(16)
         }
         .background(theme.background)
-        .onChange(of: ModelStore.shared.appleToken.specs.map(\.id)) { _, _ in
-            let models = ModelStore.shared.appleToken.specs
-            if draft.modelID.hasPrefix("appletoken-") && !models.contains(where: { $0.id == draft.modelID }) {
-                draft.selectModel(ModelCatalog.defaultFamilyID(for: draft.mode))
+        .onChange(of: ModelStore.shared.appleToken.accountIDs) { _, ids in
+            if draft.modelID.hasPrefix("appletoken-"), ids?.contains(draft.modelID) == false {
+                draft.selectModel(ModelStore.shared.appleToken.defaultID(for: draft.mode))
             }
-            if !generator.hasAPIKey, !draft.modelID.hasPrefix("appletoken-"),
-               let first = models.first(where: { $0.kind == draft.mode }) { draft.selectModel(first.id) }
         }
     }
 
@@ -54,10 +51,15 @@ struct ControlPanelView: View {
                 set: { draft.selectModel($0) }
             )) {
                 ForEach(ModelStore.shared.choices(for: draft.mode)) { choice in
-                    Text(choice.displayName).tag(choice.id)
+                    let unavailable = choice.id.hasPrefix("appletoken-") && ModelStore.shared.appleToken.accountIDs?.contains(choice.id) == false
+                    Text(choice.displayName + (unavailable ? tr(" · unavailable for this key", " · 此金鑰無法使用") : ""))
+                        .tag(choice.id).disabled(unavailable)
                 }
             }
             .labelsHidden()
+            Link(tr("Browse all AppleToken models", "瀏覽所有 AppleToken 模型"),
+                 destination: URL(string: "https://github.com/cakemacaronsy/fal-studio/blob/main/MODELS.md")!)
+                .font(.caption)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
         .card()
@@ -323,6 +325,7 @@ struct GenerateBar: View {
 
     private var blockedReason: String? {
         if draft.spec.id.hasPrefix("appletoken-") {
+            if ModelStore.shared.appleToken.accountIDs?.contains(draft.modelID) == false { return tr("Unavailable for this AppleToken key", "此 AppleToken 金鑰無法使用") }
             if !generator.mockMode && KeychainStore.appleTokenKey == nil { return tr("Add your AppleToken key in Settings", "請在設定加入 AppleToken 金鑰") }
         } else if !generator.mockMode && !generator.hasAPIKey {
             return tr("Add your FAL key in Settings (⌘,)", "請在設定（⌘,）加入你的 FAL 金鑰")
