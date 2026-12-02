@@ -38,6 +38,7 @@ struct GalleryView: View {
     @State private var projectFilter: UUID?
     @State private var showHidden = false
     @State private var showNewProject = false
+    @State private var projectItemID: UUID?
     @State private var projectName = ""
     @State private var organizationError: String?
 
@@ -142,10 +143,18 @@ struct GalleryView: View {
         }
         .alert(tr("New project", "新增專案"), isPresented: $showNewProject) {
             TextField(tr("Project name", "專案名稱"), text: $projectName)
-            Button(tr("Cancel", "取消"), role: .cancel) {}
-            Button(tr("Create", "建立")) {
+            Button(tr("Cancel", "取消"), role: .cancel) { projectItemID = nil }
+            Button(projectItemID == nil ? tr("Create", "建立") : tr("Create and move", "建立並移入")) {
+                defer { projectItemID = nil }
                 organize {
+                    if let id = projectItemID {
+                        guard let item = library.item(id: id), item.status != .generating else { return }
+                    }
                     if let project = try library.createProject(named: projectName) {
+                        if let id = projectItemID {
+                            try library.moveItem(id, to: project.id)
+                            showPast = true
+                        }
                         projectFilter = project.id
                     }
                 }
@@ -184,8 +193,7 @@ struct GalleryView: View {
                 }
                 Divider()
                 Button(tr("New project…", "新增專案…")) {
-                    projectName = ""
-                    showNewProject = true
+                    beginNewProject()
                 }
             } label: {
                 Label(library.projects.first(where: { $0.id == projectFilter })?.name
@@ -207,6 +215,12 @@ struct GalleryView: View {
             .toggleStyle(.button)
             .onChange(of: showHidden) { _, _ in showPast = true }
         }
+    }
+
+    private func beginNewProject(for itemID: UUID? = nil) {
+        projectItemID = itemID
+        projectName = ""
+        showNewProject = true
     }
 
     private func organize(_ action: () throws -> Void) {
@@ -273,6 +287,11 @@ struct GalleryView: View {
                     if item.status != .generating {
                         Button(item.isHidden == true ? tr("Unhide", "取消隱藏") : tr("Hide", "隱藏")) {
                             organize { try library.setHidden(item.isHidden != true, for: item.id) }
+                        }
+                        Button {
+                            beginNewProject(for: item.id)
+                        } label: {
+                            Label(tr("New project folder…", "新增專案資料夾…"), systemImage: "folder.badge.plus")
                         }
                         Menu(tr("Move to project", "移至專案")) {
                             Button(tr("No project", "無專案")) {

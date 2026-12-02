@@ -17,6 +17,7 @@ import { improvePrompt, startGeneration, useGeneration } from "../lib/generation
 import { useSettings } from "../lib/settings";
 import { useKeyStore } from "../lib/keyStore";
 import { tr, trParam } from "../lib/lang";
+import ModelIcon from "./ModelIcon";
 import ChipMenu, { AspectGlyph } from "./ChipMenu";
 import RefDropZone from "./RefDropZone";
 import {
@@ -162,6 +163,7 @@ function ModelPicker({ catalogRevision }: { catalogRevision: number }) {
               <span className="model-picker-check" aria-hidden="true">
                 {isSelected ? "✓" : ""}
               </span>
+              <ModelIcon name={family.displayName} />
               <span>{family.displayName}{!availableForKey(family.id) && tr(" · unavailable for this key", " · 此金鑰無法使用")}</span>
             </button>
           );
@@ -178,6 +180,7 @@ function ModelPicker({ catalogRevision }: { catalogRevision: number }) {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
+        {selected && <ModelIcon name={selected.displayName} />}
         <span className="model-picker-trigger-label">{selected?.displayName ?? tr("No AppleToken models available", "沒有可用的 AppleToken 模型")}</span>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="m4 6 4 4 4-4" />

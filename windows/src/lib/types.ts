@@ -98,6 +98,7 @@ export type ItemStatus =
 
 /** One work on the gallery wall. Persisted in library.json. */
 export interface GalleryItem {
+  projectName?: string;
   id: string;
   kind: MediaKind;
   fileName: string | null; // media/<id>.png|.mp4, null while generating

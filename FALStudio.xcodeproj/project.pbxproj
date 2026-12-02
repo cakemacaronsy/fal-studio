@@ -7,6 +7,7 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		04E06A7AF82989FDFEC2207C /* ModelIcon.swift in Sources */ = {isa = PBXBuildFile; fileRef = D059C31BE58082EB0489B293 /* ModelIcon.swift */; };
 		0F088C063726E95F9F2FB7C9 /* JSONValue.swift in Sources */ = {isa = PBXBuildFile; fileRef = 86A8FECE9F33FEA56D5E0FAC /* JSONValue.swift */; };
 		141A3B858BF92F1ED4D72D92 /* PromptImprover.swift in Sources */ = {isa = PBXBuildFile; fileRef = 16D147E259268393F239815A /* PromptImprover.swift */; };
 		142E6851673CD9735CD73C97 /* ReferenceImageDropZone.swift in Sources */ = {isa = PBXBuildFile; fileRef = 146BF296805DE080964DE70D /* ReferenceImageDropZone.swift */; };
@@ -21,6 +22,7 @@
 		4AE5FEAD6F31365B0C873234 /* ModelStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = CFABCC1DC4D121738FBF33A5 /* ModelStore.swift */; };
 		4BFDE1CA86098D069D90E411 /* Lang.swift in Sources */ = {isa = PBXBuildFile; fileRef = 4697B56565D432B7D184CD5B /* Lang.swift */; };
 		553B85A39E9B9238CC0B6D07 /* AppleTokenClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5B430A32FBE3EAD050165AD7 /* AppleTokenClient.swift */; };
+		584DC61927B25D9664FA94A4 /* ModelIconFamilies.json in Resources */ = {isa = PBXBuildFile; fileRef = 34579F3708EADE33B5579162 /* ModelIconFamilies.json */; };
 		6AF9798DDF5A6252E8C6D8F6 /* AVKit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9AB452DC4DD5AF84D64B4494 /* AVKit.framework */; };
 		738963FC5572F83E60021AB1 /* RemoteMediaCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 183E1D4720C35CCA29342839 /* RemoteMediaCatalog.swift */; };
 		7BC3FB1EE7F74A22648B136D /* KeychainStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ED01CED7B0DEC3ECA3BCED54 /* KeychainStore.swift */; };
@@ -39,6 +41,7 @@
 		CA9FF7BE876F82126CCF92C4 /* ModelCatalog.swift in Sources */ = {isa = PBXBuildFile; fileRef = 0380F5FA921808E2A02FC0E6 /* ModelCatalog.swift */; };
 		D182224A0F34D844CC878FD8 /* GenerationManager.swift in Sources */ = {isa = PBXBuildFile; fileRef = 47493EC31F9A2324821E9269 /* GenerationManager.swift */; };
 		D42BFCE82B6D40A595B0FD9A /* GenerationDraft.swift in Sources */ = {isa = PBXBuildFile; fileRef = 29366B89CDCE4D09D5CB36B5 /* GenerationDraft.swift */; };
+		D974631A211BD4B48F7145C6 /* ModelIconLicense.txt in Resources */ = {isa = PBXBuildFile; fileRef = F84BF9A3A597B0904E567A3B /* ModelIconLicense.txt */; };
 		EEF219A677BBE313FD879C4A /* AVFoundation.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 05AE076C4E03D0C590BE03B4 /* AVFoundation.framework */; };
 		F89F26D60561FE2C9FD6CD58 /* MockFALClient.swift in Sources */ = {isa = PBXBuildFile; fileRef = A2F4EF997D695CC79156EBDB /* MockFALClient.swift */; };
 		FBB0457FD98F351E88D48883 /* GalleryItem.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9247606CCAE94227D37CA7AA /* GalleryItem.swift */; };
@@ -56,6 +59,7 @@
 		27FC178F2F51B5CFF5A8DD69 /* AppleTokenModels.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = AppleTokenModels.json; sourceTree = "<group>"; };
 		29366B89CDCE4D09D5CB36B5 /* GenerationDraft.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GenerationDraft.swift; sourceTree = "<group>"; };
 		2D8DB93CEC4E69664C6FC5AB /* SettingsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SettingsView.swift; sourceTree = "<group>"; };
+		34579F3708EADE33B5579162 /* ModelIconFamilies.json */ = {isa = PBXFileReference; lastKnownFileType = text.json; path = ModelIconFamilies.json; sourceTree = "<group>"; };
 		3A60776A3622833FC89455C9 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		4344E519F9D7AC3F7DE671C6 /* GalleryCardView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryCardView.swift; sourceTree = "<group>"; };
 		4697B56565D432B7D184CD5B /* Lang.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Lang.swift; sourceTree = "<group>"; };
@@ -77,12 +81,14 @@
 		C8B89391A8644E58FFE5C690 /* ImageEncoding.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ImageEncoding.swift; sourceTree = "<group>"; };
 		C969F86B631585EE732D346C /* ControlPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanelView.swift; sourceTree = "<group>"; };
 		CFABCC1DC4D121738FBF33A5 /* ModelStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelStore.swift; sourceTree = "<group>"; };
+		D059C31BE58082EB0489B293 /* ModelIcon.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ModelIcon.swift; sourceTree = "<group>"; };
 		D46950297B445B6E267D3453 /* AnnotationEditor.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = AnnotationEditor.swift; sourceTree = "<group>"; };
 		DBECFD154BF2F9C012343304 /* GalleryView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GalleryView.swift; sourceTree = "<group>"; };
 		E25F89F4D46BFF06533F2289 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		E75077920AA6F7BCD3A69D55 /* Updater.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Updater.swift; sourceTree = "<group>"; };
 		ED01CED7B0DEC3ECA3BCED54 /* KeychainStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = KeychainStore.swift; sourceTree = "<group>"; };
 		ED810ED33818DDBEB4F7B439 /* CardStyle.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CardStyle.swift; sourceTree = "<group>"; };
+		F84BF9A3A597B0904E567A3B /* ModelIconLicense.txt */ = {isa = PBXFileReference; lastKnownFileType = text; path = ModelIconLicense.txt; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 /* Begin PBXFrameworksBuildPhase section */
@@ -125,6 +131,7 @@
 				D46950297B445B6E267D3453 /* AnnotationEditor.swift */,
 				90EF4380FEB501335BFB274C /* AspectGlyph.swift */,
 				ED810ED33818DDBEB4F7B439 /* CardStyle.swift */,
+				D059C31BE58082EB0489B293 /* ModelIcon.swift */,
 				158EBDDCDD511EC11468D751 /* PlayerView.swift */,
 			);
 			path = Components;
@@ -214,6 +221,8 @@
 			children = (
 				27FC178F2F51B5CFF5A8DD69 /* AppleTokenModels.json */,
 				3A60776A3622833FC89455C9 /* Assets.xcassets */,
+				34579F3708EADE33B5579162 /* ModelIconFamilies.json */,
+				F84BF9A3A597B0904E567A3B /* ModelIconLicense.txt */,
 				8C5FDBE8E33ABD12AB76256E /* App */,
 				6911D64235E583431C5C62AA /* Models */,
 				0941971149EE169A933A2210 /* Services */,
@@ -285,6 +294,8 @@
 			files = (
 				8C107819782C108412137E3A /* AppleTokenModels.json in Resources */,
 				7FA5C5C5779AF119E63E2DBC /* Assets.xcassets in Resources */,
+				584DC61927B25D9664FA94A4 /* ModelIconFamilies.json in Resources */,
+				D974631A211BD4B48F7145C6 /* ModelIconLicense.txt in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -316,6 +327,7 @@
 				2A8F457C0C33C6C782C754DA /* LibraryStore.swift in Sources */,
 				F89F26D60561FE2C9FD6CD58 /* MockFALClient.swift in Sources */,
 				CA9FF7BE876F82126CCF92C4 /* ModelCatalog.swift in Sources */,
+				04E06A7AF82989FDFEC2207C /* ModelIcon.swift in Sources */,
 				4AE5FEAD6F31365B0C873234 /* ModelStore.swift in Sources */,
 				FEE64028B804E1974350832B /* PayloadBuilder.swift in Sources */,
 				8F9ECAF21A30FFA0CA0201BF /* PlayerView.swift in Sources */,
@@ -384,7 +396,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.8;
+				MARKETING_VERSION = 1.8.1;
 				MTL_ENABLE_DEBUG_INFO = NO;
 				MTL_FAST_MATH = YES;
 				PRODUCT_NAME = "Night Market Studio";
@@ -470,7 +482,7 @@
 				GCC_WARN_UNUSED_FUNCTION = YES;
 				GCC_WARN_UNUSED_VARIABLE = YES;
 				MACOSX_DEPLOYMENT_TARGET = 14.0;
-				MARKETING_VERSION = 1.8;
+				MARKETING_VERSION = 1.8.1;
 				MTL_ENABLE_DEBUG_INFO = INCLUDE_SOURCE;
 				MTL_FAST_MATH = YES;
 				ONLY_ACTIVE_ARCH = YES;

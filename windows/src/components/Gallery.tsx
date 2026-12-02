@@ -35,7 +35,25 @@ export default function Gallery() {
   const [appliedInitialExpand, setAppliedInitialExpand] = useState(false);
   const [mediaFilter, setMediaFilter] = useState<MediaFilter>("all");
 
-  const sorted = sortedItems(items);
+  const projects = useSettings(s => s.projects);
+  const [project, setProject] = useState("");
+  const [menu, setMenu] = useState<{ id: string; x: number; y: number } | null>(null);
+  const [target, setTarget] = useState<string | null>(null);
+  const [name, setName] = useState("");
+  function openMenu(id: string, x: number, y: number) {
+    setMenu({ id, x: Math.max(0, Math.min(x, window.innerWidth - 230)), y: Math.max(0, Math.min(y, window.innerHeight - 56)) });
+  }
+  function createFolder() {
+    const item = useLibrary.getState().items.find(i => i.id === target);
+    const trimmed = name.trim();
+    if (!item || !trimmed) return;
+    const folder = projects.find(p => p.localeCompare(trimmed, undefined, { sensitivity: "accent" }) === 0) ?? trimmed;
+    useSettings.getState().addProject(folder);
+    useLibrary.getState().updateItem({ ...item, projectName: folder });
+    setProject(folder); setShowPast(true); setTarget(null);
+  }
+
+  const sorted = sortedItems(items).filter(i => !project || i.projectName === project);
   const currentItems = sorted.filter(
     (i) => i.createdAt >= launchedAt && matches(mediaFilter, i)
   );
@@ -74,6 +92,28 @@ export default function Gallery() {
 
   return (
     <div className="gallery-scroll">
+      {projects.length > 0 && <select aria-label={tr("Project folder", "專案資料夾")} value={project}
+        onChange={event => { setProject(event.target.value); setShowPast(true); }}>
+        <option value="">{tr("All projects", "所有專案")}</option>
+        {projects.map(folder => <option key={folder} value={folder}>{folder}</option>)}
+      </select>}
+      {menu && <div className="project-menu-layer" onClick={() => setMenu(null)}
+        onContextMenu={e => { e.preventDefault(); setMenu(null); }} onKeyDown={e => { if (e.key === "Escape") setMenu(null); }}>
+        <button autoFocus className="project-menu-action" style={{ left: menu.x, top: menu.y }} onClick={() => {
+          setTarget(menu.id); setName(""); setMenu(null);
+        }}>{tr("New project folder…", "新增專案資料夾…")}</button>
+      </div>}
+      {target && <div className="modal-backdrop" onKeyDown={e => { if (e.key === "Escape") setTarget(null); }}>
+        <form className="modal confirm-box" aria-label={tr("New project folder", "新增專案資料夾")} onSubmit={e => { e.preventDefault(); createFolder(); }}>
+          <label>{tr("New project folder", "新增專案資料夾")}
+            <input autoFocus className="text-input" placeholder={tr("Project name", "專案名稱")} value={name} onChange={e => setName(e.target.value)} />
+          </label>
+          <div className="confirm-actions">
+            <button type="button" className="plain-button" onClick={() => setTarget(null)}>{tr("Cancel", "取消")}</button>
+            <button type="submit" className="plain-button" disabled={!name.trim()}>{tr("Create and move", "建立並移入")}</button>
+          </div>
+        </form>
+      </div>}
       <div className="filter-tabs">
         {(["all", "images", "videos"] as MediaFilter[]).map((filter) => (
           <button
@@ -105,6 +145,7 @@ export default function Gallery() {
             {[...currentItems].reverse().map((item) => (
               <GalleryCard
                 key={item.id}
+                onOrganize={openMenu}
                 item={item}
                 onSelect={() => {
                   if (item.status.state === "completed") setSelectedID(item.id);
@@ -127,6 +168,7 @@ export default function Gallery() {
               {[...pastItems].reverse().map((item) => (
                 <GalleryCard
                   key={item.id}
+                onOrganize={openMenu}
                   item={item}
                   onSelect={() => {
                     if (item.status.state === "completed") setSelectedID(item.id);

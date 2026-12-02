@@ -14,7 +14,9 @@ import { tr } from "../lib/lang";
 export default function GalleryCard({
   item,
   onSelect,
+  onOrganize,
 }: {
+  onOrganize: (id: string, x: number, y: number) => void;
   item: GalleryItem;
   onSelect: () => void;
 }) {
@@ -22,7 +24,11 @@ export default function GalleryCard({
   const [confirmDelete, setConfirmDelete] = useState(false);
 
   return (
-    <div className="gallery-card">
+    <div className="gallery-card" onContextMenu={event => {
+      if (item.status.state === "generating") return;
+      event.preventDefault();
+      onOrganize(item.id, event.clientX, event.clientY);
+    }}>
       {item.status.state === "generating" && <GeneratingCard item={item} />}
       {item.status.state === "failed" && (
         <FailedCard

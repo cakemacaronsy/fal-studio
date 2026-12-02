@@ -8,6 +8,8 @@ import { defaultImproveLLM } from "./improver";
 export type LangCode = "en" | "zh-Hant";
 
 interface SettingsState {
+  projects: string[];
+  addProject: (name: string) => void;
   lang: LangCode;
   mockMode: boolean;
   improveModel: string;
@@ -22,6 +24,8 @@ interface SettingsState {
 export const useSettings = create<SettingsState>()(
   persist(
     (set) => ({
+      projects: [],
+      addProject: (name) => set(s => ({ projects: [...new Set([...s.projects, name])].sort((a, b) => a.localeCompare(b)) })),
       lang: "en",
       mockMode: false,
       improveModel: defaultImproveLLM,

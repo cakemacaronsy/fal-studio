@@ -52,7 +52,7 @@ struct ControlPanelView: View {
             )) {
                 ForEach(ModelStore.shared.choices(for: draft.mode)) { choice in
                     let unavailable = choice.id.hasPrefix("appletoken-") && ModelStore.shared.appleToken.accountIDs?.contains(choice.id) == false
-                    Text(choice.displayName + (unavailable ? tr(" · unavailable for this key", " · 此金鑰無法使用") : ""))
+                    Label { Text(choice.displayName) } icon: { ModelIcon.image(for: choice.displayName) }
                         .tag(choice.id).disabled(unavailable)
                 }
             }
