@@ -14,6 +14,23 @@ nonisolated enum KeychainStore {
             .appendingPathComponent("fal_key")
     }
 
+    private static var appleTokenFile: URL { keyFileURL.deletingLastPathComponent().appendingPathComponent("appletoken_key") }
+    static var appleTokenKey: String? {
+        guard let key = try? String(contentsOf: appleTokenFile, encoding: .utf8), !key.isEmpty else { return nil }
+        return key
+    }
+
+    static func saveAppleToken(_ value: String) throws {
+        let key = value.trimmingCharacters(in: .whitespacesAndNewlines)
+        if key.isEmpty {
+            if FileManager.default.fileExists(atPath: appleTokenFile.path) { try FileManager.default.removeItem(at: appleTokenFile) }
+            return
+        }
+        try FileManager.default.createDirectory(at: appleTokenFile.deletingLastPathComponent(), withIntermediateDirectories: true)
+        try Data(key.utf8).write(to: appleTokenFile, options: .atomic)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: appleTokenFile.path)
+    }
+
     static func load() -> String? {
         // One-time migration: drain any old keychain entry into the file
         // (delete does not trigger the permission prompt; reading would,

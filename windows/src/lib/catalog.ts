@@ -1,7 +1,13 @@
 // Port of Sources/Models/ModelCatalog.swift — the full model catalog with
 // family → variant endpoint routing.
 
-import { MediaKind, ModelFamily, ModelSpec, ParameterSpec } from "./types";
+import {
+  AppleTokenCatalogModel,
+  MediaKind,
+  ModelFamily,
+  ModelSpec,
+  ParameterSpec,
+} from "./types";
 import { Pricing } from "./pricing";
 
 // MARK: Shared option lists
@@ -15,6 +21,7 @@ const range = (from: number, to: number): string[] =>
   Array.from({ length: to - from + 1 }, (_, i) => String(from + i));
 const seedanceDurations = ["auto", ...range(4, 15)];
 const seedance25Durations = ["auto", ...range(4, 30)];
+const appleTokenDurations = range(4, 15);
 const minimaxAspects = ["16:9", "21:9", "4:3", "1:1", "3:4", "9:16"];
 const minimaxDurations = range(5, 15);
 const klingDurations = range(3, 15);
@@ -79,6 +86,246 @@ function klingParams(includeAspect: boolean): ParameterSpec[] {
   }
   params.push(toggle("generate_audio", "Audio", true));
   return params;
+}
+
+function ideogramParams(): ParameterSpec[] {
+  return [
+    choice("aspect_ratio", "Aspect", ["16:9", "9:16", "4:3", "3:4", "1:1"], "1:1", "seedreamImageSize"),
+    choice("rendering_speed", "Quality", ["TURBO", "BALANCED", "QUALITY"], "BALANCED"),
+    choice("style", "Style", ["AUTO", "GENERAL", "REALISTIC", "DESIGN"], "AUTO"),
+    toggle("expand_prompt", "MagicPrompt", true),
+    stepper("num_images", "Images", 1, 4, 1),
+  ];
+}
+
+function qwenImage3Params(): ParameterSpec[] {
+  return [
+    choice("aspect_ratio", "Aspect", ["16:9", "9:16", "4:3", "3:4", "1:1"], "1:1", "seedreamImageSize"),
+    toggle("enable_prompt_expansion", "Prompt expansion", true),
+    choice("output_format", "Format", ["png", "jpeg", "webp"], "png"),
+    stepper("num_images", "Images", 1, 4, 1),
+  ];
+}
+
+// AppleToken exposes one catalog id per callable model. Keep the provider in
+// every display label so similarly named FAL and AppleToken models are never
+// mistaken for each other in the picker or gallery.
+type AppleTokenVideoMode = "both" | "text" | "image";
+
+interface AppleTokenVideoDefinition {
+  id: string;
+  label: string;
+  mode: AppleTokenVideoMode;
+  familyID?: string;
+  specID?: string;
+  durations?: string[];
+  resolutions?: string[];
+  aspects?: string[];
+  audio?: boolean;
+  fixedAudio?: boolean;
+  price?: number;
+}
+
+interface AppleTokenImageDefinition {
+  id: string;
+  label: string;
+  sizes: string[];
+  price: number;
+  responseFormat?: string;
+  maxInputImages?: number;
+}
+
+function appleTokenSlug(id: string): string {
+  return id.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "");
+}
+
+function appleTokenVideoParams(definition: AppleTokenVideoDefinition): ParameterSpec[] {
+  const durations = definition.durations ?? (
+    definition.id.endsWith("2.5") ? range(4, 30) : appleTokenDurations
+  );
+  const resolutions = definition.resolutions ?? (definition.id === "veo-3.1-generate-001"
+    ? ["720p", "1080p"]
+    : ["480p", "720p"]);
+  const aspects = definition.aspects ?? ["16:9", "9:16", "1:1", "4:3", "3:4", "21:9"];
+  return [
+    choice("seconds", "Duration", durations, durations.includes("5") ? "5" : durations[0], "stringToInt"),
+    choice("resolution", "Resolution", resolutions, resolutions.includes("720p") ? "720p" : resolutions[0]),
+    choice("aspect_ratio", "Aspect", aspects, aspects.includes("16:9") ? "16:9" : aspects[0]),
+    ...(definition.audio && definition.fixedAudio === undefined ? [toggle("generate_audio", "Audio", true)] : []),
+  ];
+}
+
+function appleTokenVideoEntries(definition: AppleTokenVideoDefinition): {
+  specs: ModelSpec[];
+  family: ModelFamily;
+} {
+  const slug = appleTokenSlug(definition.id);
+  const familyID = definition.familyID ?? `fam-appletoken-video-${slug}`;
+  const baseID = definition.specID ?? `appletoken-video-${slug}`;
+  const displayName = `AppleToken · ${definition.label}`;
+  const makeSpec = (id: string, withImage: boolean): ModelSpec => ({
+    id,
+    displayName: withImage ? `${displayName} · Image to Video` : displayName,
+    kind: "video",
+    endpoint: `appletoken:video:${definition.id}`,
+    queued: true,
+    refImages: withImage ? { type: "startEnd" } : { type: "none" },
+    ...(withImage ? { refPayloadKey: "image_url" } : {}),
+    fixedPayload: definition.fixedAudio === undefined ? {} : { generate_audio: definition.fixedAudio },
+    parameters: appleTokenVideoParams(definition),
+    pricing: { type: "flat", cost: definition.price ?? 0 },
+  });
+
+  if (definition.mode === "image") {
+    const spec = makeSpec(baseID, true);
+    return {
+      specs: [spec],
+      family: {
+        id: familyID,
+        displayName,
+        kind: "video",
+        baseSpecID: spec.id,
+        startEndSpecID: spec.id,
+      },
+    };
+  }
+
+  const base = makeSpec(baseID, false);
+  if (definition.mode === "text") {
+    return {
+      specs: [base],
+      family: { id: familyID, displayName, kind: "video", baseSpecID: base.id },
+    };
+  }
+
+  const image = makeSpec(`${baseID}-i2v`, true);
+  return {
+    specs: [base, image],
+    family: {
+      id: familyID,
+      displayName,
+      kind: "video",
+      baseSpecID: base.id,
+      startEndSpecID: image.id,
+    },
+  };
+}
+
+function appleTokenImageEntries(definition: AppleTokenImageDefinition): {
+  specs: ModelSpec[];
+  family: ModelFamily;
+} {
+  const slug = appleTokenSlug(definition.id);
+  const baseID = `appletoken-image-${slug}`;
+  const editID = `${baseID}-edit`;
+  const displayName = `AppleToken · ${definition.label}`;
+  const defaultSize = definition.sizes.includes("2K") ? "2K" : definition.sizes[0];
+  const parameters = defaultSize ? [choice("size", "Resolution", definition.sizes, defaultSize)] : [];
+  const common = {
+    kind: "image" as const,
+    endpoint: `appletoken:image:${definition.id}`,
+    queued: false,
+    fixedPayload: { response_format: definition.responseFormat ?? "b64_json" },
+    parameters,
+    pricing: { type: "perImage" as const, byResolution: {}, base: definition.price },
+  };
+  return {
+    specs: [
+      { ...common, id: baseID, displayName, refImages: { type: "none" } },
+      {
+        ...common,
+        id: editID,
+        displayName: `${displayName} · Edit`,
+        refImages: { type: "multiple", max: definition.maxInputImages ?? 10 },
+        refPayloadKey: "image",
+      },
+    ],
+    family: {
+      id: `fam-appletoken-image-${slug}`,
+      displayName,
+      kind: "image",
+      baseSpecID: baseID,
+      ...(definition.maxInputImages ? { multipleSpecID: editID } : {}),
+    },
+  };
+}
+
+function liveVideoDefinition(model: AppleTokenCatalogModel): AppleTokenVideoDefinition {
+  const allowedSeconds = model.constraints.allowedSeconds?.map(String);
+  const minSeconds = model.constraints.minSeconds;
+  const maxSeconds = model.constraints.maxSeconds;
+  const boundedSeconds =
+    minSeconds !== undefined &&
+    maxSeconds !== undefined &&
+    Number.isInteger(minSeconds) &&
+    Number.isInteger(maxSeconds) &&
+    minSeconds > 0 &&
+    maxSeconds >= minSeconds &&
+    maxSeconds - minSeconds <= 60
+      ? range(minSeconds, maxSeconds)
+      : undefined;
+  const lowerID = model.ref.toLowerCase();
+  const mode: AppleTokenVideoMode = (
+    lowerID.endsWith("-i2v") ? "image" : lowerID.endsWith("-t2v") ? "text" : "both"
+  );
+  return {
+    id: model.id,
+    label: humanizeAppleTokenLabel(model.label),
+    mode,
+    durations: allowedSeconds ?? boundedSeconds,
+    resolutions: model.constraints.resolutions,
+    aspects: model.constraints.aspectRatios,
+    audio: model.constraints.audio,
+    fixedAudio: /happyhorse-1\.1|tencent-vod\/(nsfw-)?minimax-h3$/.test(lowerID) ? true : undefined,
+    price: model.pricing.from,
+  };
+}
+
+function liveImageDefinition(model: AppleTokenCatalogModel): AppleTokenImageDefinition {
+  return {
+    id: model.id,
+    label: humanizeAppleTokenLabel(model.label),
+    sizes: model.constraints.sizes ?? [],
+    price: model.pricing.from ?? 0,
+    responseFormat: model.constraints.responseFormats?.includes("b64_json") ? "b64_json" : "url",
+    maxInputImages: model.constraints.maxInputImages ?? 0,
+  };
+}
+
+function humanizeAppleTokenLabel(label: string): string {
+  return label
+    .split("/")
+    .map((part) => part.replace(/[-_]+/g, " ").trim())
+    .filter(Boolean)
+    .join(" · ");
+}
+
+function buildLiveAppleTokenCatalog(models: AppleTokenCatalogModel[]): {
+  specs: ModelSpec[];
+  families: ModelFamily[];
+  imageCount: number;
+  videoCount: number;
+} {
+  const imageModels = models.filter((model) => model.modality === "image");
+  const videoModels = models.filter((model) => model.modality === "video");
+  const imageEntries = imageModels.map((model) =>
+    appleTokenImageEntries(liveImageDefinition(model))
+  );
+  const videoEntries = videoModels.map((model) =>
+    appleTokenVideoEntries(liveVideoDefinition(model))
+  );
+  return {
+    specs: [
+      ...imageEntries.flatMap((entry) => entry.specs),
+      ...videoEntries.flatMap((entry) => entry.specs),
+    ],
+    families: [
+      ...imageEntries.map((entry) => entry.family),
+      ...videoEntries.map((entry) => entry.family),
+    ],
+    imageCount: imageModels.length,
+    videoCount: videoModels.length,
+  };
 }
 
 // MARK: Catalog
@@ -176,6 +423,59 @@ export const allSpecs: ModelSpec[] = [
       stepper("num_images", "Images", 1, 4, 1),
     ],
     pricing: Pricing.gptImage,
+  },
+  {
+    id: "ideogram",
+    displayName: "Ideogram V3",
+    kind: "image",
+    endpoint: "fal-ai/ideogram/v3",
+    queued: true,
+    refImages: { type: "none" },
+    parameters: ideogramParams(),
+    pricing: Pricing.ideogram,
+  },
+  {
+    id: "ideogram-remix",
+    displayName: "Ideogram V3 · Remix",
+    kind: "image",
+    endpoint: "fal-ai/ideogram/v3/remix",
+    queued: true,
+    refImages: { type: "startEnd" },
+    refPayloadKey: "image_url",
+    parameters: ideogramParams(),
+    pricing: Pricing.ideogram,
+  },
+  {
+    id: "ideogram-style",
+    displayName: "Ideogram V3 · Style References",
+    kind: "image",
+    endpoint: "fal-ai/ideogram/v3",
+    queued: true,
+    refImages: { type: "multiple", max: 4 },
+    refPayloadKey: "image_urls",
+    parameters: ideogramParams(),
+    pricing: Pricing.ideogram,
+  },
+  {
+    id: "qwen-image-3",
+    displayName: "Qwen Image 3",
+    kind: "image",
+    endpoint: "alibaba/qwen-image-3/text-to-image",
+    queued: true,
+    refImages: { type: "none" },
+    parameters: qwenImage3Params(),
+    pricing: Pricing.qwenImage3,
+  },
+  {
+    id: "qwen-image-3-edit",
+    displayName: "Qwen Image 3 · Edit",
+    kind: "image",
+    endpoint: "alibaba/qwen-image-3/edit",
+    queued: true,
+    refImages: { type: "multiple", max: 3 },
+    refPayloadKey: "image_urls",
+    parameters: qwenImage3Params(),
+    pricing: Pricing.qwenImage3,
   },
 
   // ---- Video: Seedance 2.5 (queue, up to 30 s) ----
@@ -492,6 +792,8 @@ export const families: ModelFamily[] = [
   { id: "fam-grok", displayName: "Grok Imagine v2", kind: "image", baseSpecID: "grok", multipleSpecID: "grok-edit" },
   { id: "fam-seedream", displayName: "Seedream 5.0 Pro", kind: "image", baseSpecID: "seedream", multipleSpecID: "seedream-edit" },
   { id: "fam-gpt", displayName: "GPT Image 2 (ChatGPT)", kind: "image", baseSpecID: "gpt-image", multipleSpecID: "gpt-image-edit" },
+  { id: "fam-ideogram", displayName: "Ideogram V3", kind: "image", baseSpecID: "ideogram", singleSpecID: "ideogram-remix", multipleSpecID: "ideogram-style" },
+  { id: "fam-qwen-image-3", displayName: "Qwen Image 3", kind: "image", baseSpecID: "qwen-image-3", multipleSpecID: "qwen-image-3-edit" },
   { id: "fam-seedance25", displayName: "Seedance 2.5", kind: "video", baseSpecID: "seedance-25", startEndSpecID: "seedance-25-i2v" },
   { id: "fam-seedance", displayName: "Seedance 2.0", kind: "video", baseSpecID: "seedance", startEndSpecID: "seedance-i2v", multipleSpecID: "seedance-ref" },
   { id: "fam-seedance-fast", displayName: "Seedance 2.0 Fast", kind: "video", baseSpecID: "seedance-fast", startEndSpecID: "seedance-fast-i2v", multipleSpecID: "seedance-fast-ref" },
@@ -503,6 +805,23 @@ export const families: ModelFamily[] = [
   { id: "fam-ltx-fast", displayName: "LTX-2.5 Fast", kind: "video", baseSpecID: "ltx-fast", startEndSpecID: "ltx-fast-i2v" },
 ];
 
+let appleTokenSpecCount = 0;
+let appleTokenFamilyCount = 0;
+
+/** Replace only the AppleToken slice of the catalog with the models enabled
+ * for the current account. FAL entries and the offline fallback stay intact. */
+export function replaceAppleTokenCatalog(models: AppleTokenCatalogModel[]): {
+  imageCount: number;
+  videoCount: number;
+} {
+  const live = buildLiveAppleTokenCatalog(models);
+  allSpecs.splice(0, appleTokenSpecCount, ...live.specs);
+  families.splice(0, appleTokenFamilyCount, ...live.families);
+  appleTokenSpecCount = live.specs.length;
+  appleTokenFamilyCount = live.families.length;
+  return { imageCount: live.imageCount, videoCount: live.videoCount };
+}
+
 export function familyFor(id: string): ModelFamily | undefined {
   return families.find((f) => f.id === id);
 }
@@ -511,10 +830,11 @@ export function familyFor(id: string): ModelFamily | undefined {
  *  back to its family for the picker. */
 export function familyIDForSpecID(specID: string): string | undefined {
   return families.find(
-    (f) => f.baseSpecID === specID || f.startEndSpecID === specID || f.multipleSpecID === specID
+    (f) => f.baseSpecID === specID || f.singleSpecID === specID || f.startEndSpecID === specID || f.multipleSpecID === specID
   )?.id;
 }
 
 export function defaultFamilyID(kind: MediaKind): string {
-  return kind === "image" ? "fam-grok" : "fam-seedance";
+  return families.find(f => f.kind === kind && f.id.startsWith("fam-appletoken-"))?.id
+    ?? (kind === "image" ? "fam-grok" : "fam-seedance");
 }

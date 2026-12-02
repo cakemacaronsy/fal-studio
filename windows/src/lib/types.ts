@@ -62,8 +62,33 @@ export interface ModelFamily {
   displayName: string;
   kind: MediaKind;
   baseSpecID: string; // no reference images
+  singleSpecID?: string; // exactly one reference image (for example, image remix)
   startEndSpecID?: string; // start frame (+ optional end frame)
   multipleSpecID?: string; // multiple references / edit
+}
+
+/** Normalized metadata returned by AppleToken's account-specific model catalog. */
+export interface AppleTokenCatalogModel {
+  ref: string;
+  id: string;
+  label: string;
+  modality: "image" | "video" | "text";
+  constraints: {
+    sizes?: string[];
+    responseFormats?: string[];
+    resolutions?: string[];
+    allowedSeconds?: number[];
+    minSeconds?: number;
+    maxSeconds?: number;
+    aspectRatios?: string[];
+    maxInputImages?: number;
+    audio?: boolean;
+  };
+  pricing: {
+    from?: number;
+    to?: number;
+    unit?: string;
+  };
 }
 
 export type ItemStatus =

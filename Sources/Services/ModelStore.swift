@@ -86,6 +86,8 @@ final class ModelStore {
 
     private(set) var customModels: [CustomModel] = []
 
+    let appleToken = RemoteMediaCatalog()
+
     private let fileURL: URL
 
     private init() {
@@ -112,6 +114,7 @@ final class ModelStore {
         ModelCatalog.families
             .filter { $0.kind == kind }
             .map { ModelChoice(id: $0.id, displayName: $0.displayName) }
+        + appleToken.specs.filter { $0.kind == kind }.map { ModelChoice(id: $0.id, displayName: $0.displayName) }
         + customModels
             .filter { $0.kind == kind }
             .map { ModelChoice(id: $0.specID,
@@ -119,7 +122,7 @@ final class ModelStore {
     }
 
     func spec(for id: String) -> ModelSpec? {
-        ModelCatalog.spec(for: id)
+        appleToken.specs.first { $0.id == id } ?? ModelCatalog.spec(for: id)
             ?? customModels.first { $0.specID == id }?.toSpec()
     }
 

@@ -2,7 +2,7 @@
 // family picker, reference-image zone, prompt editor with ✨ Improve,
 // parameter chips, and the generate bar.
 
-import { useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { MediaKind, ParameterSpec, boolValue, intValue, stringValue } from "../lib/types";
 import { families } from "../lib/catalog";
 import {
@@ -18,31 +18,60 @@ import { useKeyStore } from "../lib/keyStore";
 import { tr, trParam } from "../lib/lang";
 import ChipMenu, { AspectGlyph } from "./ChipMenu";
 import RefDropZone from "./RefDropZone";
+import {
+  AppleTokenQuote,
+  isAppleTokenSpec,
+  isAppleTokenVideoSpec,
+  quoteAppleToken,
+} from "../lib/appleTokenClient";
 
-export default function ControlPanel() {
+interface ControlPanelProps {
+  appleTokenCatalog: {
+    status: "loading" | "live" | "offline";
+    count: number;
+    revision: number;
+    error: string | null;
+  };
+  onRefreshAppleToken: () => void;
+}
+
+export default function ControlPanel({
+  appleTokenCatalog,
+  onRefreshAppleToken,
+}: ControlPanelProps) {
   useSettings((s) => s.lang);
   const draft = useDraft();
   const spec = draftSpec(draft);
+  const catalogLabel = appleTokenCatalog.status === "loading"
+    ? tr("AppleToken · syncing…", "AppleToken · 同步中…")
+    : appleTokenCatalog.status === "live"
+      ? tr(
+          `AppleToken · ${appleTokenCatalog.count} live`,
+          `AppleToken · ${appleTokenCatalog.count} 個即時模型`
+        )
+      : tr("AppleToken · connect in Settings", "AppleToken · 請至設定連線");
 
   return (
     <>
       <ModeTabBar />
       <div className="panel-body">
         <div className="card">
-          <div className="section-label">{tr("Model", "模型")}</div>
-          <select
-            className="model-select"
-            value={draft.modelID}
-            onChange={(e) => draft.selectModel(e.target.value)}
-          >
-            {families
-              .filter((f) => f.kind === draft.mode)
-              .map((f) => (
-                <option key={f.id} value={f.id}>
-                  {f.displayName}
-                </option>
-              ))}
-          </select>
+          <div className="section-label">
+            <span>{tr("Model", "模型")}</span>
+            <button
+              className={`model-catalog-status ${appleTokenCatalog.status}`}
+              onClick={onRefreshAppleToken}
+              disabled={appleTokenCatalog.status === "loading"}
+              title={appleTokenCatalog.error ?? tr(
+                "Refresh models enabled for this AppleToken account",
+                "重新整理此 AppleToken 帳號可用的模型"
+              )}
+              aria-live="polite"
+            >
+              {catalogLabel}
+            </button>
+          </div>
+          <ModelPicker catalogRevision={appleTokenCatalog.revision} />
         </div>
 
         {maxRefImages(draft) > 0 && <RefDropZone />}
@@ -60,6 +89,127 @@ export default function ControlPanel() {
       </div>
       <GenerateBar />
     </>
+  );
+}
+
+// MARK: - High-contrast model picker
+
+function ModelPicker({ catalogRevision }: { catalogRevision: number }) {
+  const draft = useDraft();
+  const [open, setOpen] = useState(false);
+  const [search, setSearch] = useState("");
+  const pickerRef = useRef<HTMLDivElement>(null);
+  const options = useMemo(
+    () => families.filter((family) => family.kind === draft.mode),
+    [draft.mode, catalogRevision]
+  );
+  const selected = options.find((family) => family.id === draft.modelID) ?? options[0];
+  const searchTerms = search.trim().toLowerCase().split(/\s+/).filter(Boolean);
+  const filtered = options.filter((family) => {
+    const name = family.displayName.toLowerCase();
+    return searchTerms.every((term) => name.includes(term));
+  });
+  const appleTokenOptions = filtered.filter((family) =>
+    family.displayName.startsWith("AppleToken ·")
+  );
+  const falOptions = filtered.filter((family) =>
+    !family.displayName.startsWith("AppleToken ·")
+  );
+
+  useEffect(() => {
+    if (!open) return;
+    const closeOutside = (event: PointerEvent) => {
+      if (!pickerRef.current?.contains(event.target as Node)) setOpen(false);
+    };
+    const closeOnEscape = (event: KeyboardEvent) => {
+      if (event.key === "Escape") setOpen(false);
+    };
+    document.addEventListener("pointerdown", closeOutside);
+    document.addEventListener("keydown", closeOnEscape);
+    return () => {
+      document.removeEventListener("pointerdown", closeOutside);
+      document.removeEventListener("keydown", closeOnEscape);
+    };
+  }, [open]);
+
+  useEffect(() => {
+    setOpen(false);
+    setSearch("");
+  }, [draft.mode]);
+
+  const choose = (id: string) => {
+    draft.selectModel(id);
+    setOpen(false);
+    setSearch("");
+  };
+
+  const renderGroup = (label: string, group: typeof options) => {
+    if (group.length === 0) return null;
+    return (
+      <div className="model-picker-group" key={label}>
+        <div className="model-picker-group-label">
+          <span>{label}</span>
+          <span>{group.length}</span>
+        </div>
+        {group.map((family) => {
+          const isSelected = family.id === draft.modelID;
+          return (
+            <button
+              className={`model-picker-option${isSelected ? " selected" : ""}`}
+              key={family.id}
+              role="option"
+              aria-selected={isSelected}
+              onClick={() => choose(family.id)}
+            >
+              <span className="model-picker-check" aria-hidden="true">
+                {isSelected ? "✓" : ""}
+              </span>
+              <span>{family.displayName}</span>
+            </button>
+          );
+        })}
+      </div>
+    );
+  };
+
+  return (
+    <div className="model-picker" ref={pickerRef}>
+      <button
+        className="model-picker-trigger"
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        onClick={() => setOpen((value) => !value)}
+      >
+        <span className="model-picker-trigger-label">{selected?.displayName}</span>
+        <svg viewBox="0 0 16 16" aria-hidden="true">
+          <path d="m4 6 4 4 4-4" />
+        </svg>
+      </button>
+      {open && (
+        <div className="model-picker-popover" role="listbox" aria-label={tr("Models", "模型")}>
+          <div className="model-picker-search-wrap">
+            <svg viewBox="0 0 16 16" aria-hidden="true">
+              <circle cx="7" cy="7" r="4.25" />
+              <path d="m10.3 10.3 3 3" />
+            </svg>
+            <input
+              autoFocus
+              className="model-picker-search"
+              value={search}
+              onChange={(event) => setSearch(event.target.value)}
+              placeholder={tr("Search models…", "搜尋模型…")}
+            />
+          </div>
+          <div className="model-picker-options">
+            {renderGroup("APPLETOKEN", appleTokenOptions)}
+            {renderGroup("FAL.AI", falOptions)}
+            {filtered.length === 0 && (
+              <div className="model-picker-empty">{tr("No matching models", "找不到符合的模型")}</div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
   );
 }
 
@@ -163,6 +313,23 @@ function PromptEditor() {
         onChange={(e) => draft.setPrompt(e.target.value)}
       />
       {draft.improveError && <div className="error-text">{draft.improveError}</div>}
+      {draft.mode === "video" && (
+        <div className="movement-field">
+          <div className="section-label">
+            <span>{tr("Movement direction", "動作與鏡頭")}</span>
+            <span>{tr("Optional", "選填")}</span>
+          </div>
+          <textarea
+            className="movement-editor"
+            placeholder={tr(
+              "Example: subtle breathing and blinking, slow camera push-in, keep the face and hands consistent…",
+              "例如：自然呼吸與眨眼、鏡頭緩慢推近、保持臉部與手部一致…"
+            )}
+            value={draft.movement}
+            onChange={(event) => draft.setMovement(event.target.value)}
+          />
+        </div>
+      )}
     </div>
   );
 }
@@ -231,10 +398,56 @@ function GenerateBar() {
   const hasKey = useKeyStore((s) => s.hasKey);
   useGeneration((s) => s.running); // keep cost row fresh while jobs run
   const [starting, setStarting] = useState(false);
+  const [pendingQuote, setPendingQuote] = useState<
+    (AppleTokenQuote & { fingerprint: string }) | null
+  >(null);
+  const [quoteError, setQuoteError] = useState<string | null>(null);
+  const spec = draftSpec(draft);
+  const isAppleToken = isAppleTokenSpec(spec);
+  const fingerprint = appleTokenFingerprint(draft);
+  const quoteIsStale =
+    pendingQuote !== null && pendingQuote.fingerprint !== fingerprint;
 
   let blockedReason: string | null = null;
-  if (!mockMode && !hasKey) {
+  if (!isAppleToken && !mockMode && !hasKey) {
     blockedReason = tr("Add your FAL key in Settings ⚙︎", "請在設定 ⚙︎ 加入你的 FAL 金鑰");
+  } else if (
+    isAppleToken &&
+    spec.refImages.type === "startEnd" &&
+    draft.refImages.length === 0 &&
+    draft.appleTokenAssets.length === 0
+  ) {
+    blockedReason = tr(
+      "This image-to-video model needs a starting image.",
+      "此圖片轉影片模型需要一張起始圖片。"
+    );
+  } else if (
+    isAppleToken &&
+    draft.referencePurpose !== "start" &&
+    draft.refImages.some((ref) => ref.appleTokenAsset.state === "uploading")
+  ) {
+    blockedReason = tr(
+      "Wait for AppleToken to finish preparing the asset.",
+      "請等待 AppleToken 完成素材準備。"
+    );
+  } else if (
+    isAppleToken &&
+    draft.referencePurpose !== "start" &&
+    draft.refImages.some((ref) => ref.appleTokenAsset.state === "failed")
+  ) {
+    blockedReason = tr(
+      "Retry the failed AppleToken asset, or use the image as a start frame.",
+      "請重試失敗的 AppleToken 素材，或改用圖片作為起始畫格。"
+    );
+  } else if (
+    isAppleToken &&
+    draft.referencePurpose !== "start" &&
+    draft.refImages.some((ref) => ref.appleTokenAsset.state === "local")
+  ) {
+    blockedReason = tr(
+      "Prepare each local reference as an AppleToken asset, or attach an existing asset.",
+      "請把每張本機參考圖準備成 AppleToken 素材，或附加既有素材。"
+    );
   } else if (draft.prompt.trim().length === 0) {
     blockedReason = tr("Describe what you want to generate.", "先描述你想生成的內容。");
   } else if (draft.endImage !== null && draft.refImages.length === 0) {
@@ -246,18 +459,12 @@ function GenerateBar() {
 
   const cost = draftEstimatedCost(draft);
 
-  const generate = async () => {
+  const generateFAL = async () => {
     if (starting) return;
     setStarting(true);
     try {
       const state = useDraft.getState();
-      let prompt = state.prompt.trim();
-      if (hasAnnotatedRefs(state)) {
-        // The reference image carries Gemini-style red markup; tell the model
-        // to obey it and keep it out of the result.
-        prompt +=
-          "\n\nThe reference image contains red markup (arrows, circles, sketch lines, handwritten notes). Treat these markings as precise editing instructions for the marked areas. Do not include any of the red markup in the final output.";
-      }
+      const prompt = composedPrompt(state);
       await startGeneration(
         draftSpec(state),
         prompt,
@@ -265,6 +472,84 @@ function GenerateBar() {
         state.refImages.map((r) => r.encoded.bytes),
         state.endImage?.encoded.bytes ?? null
       );
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const requestQuote = async () => {
+    if (starting || blockedReason) return;
+    setStarting(true);
+    setQuoteError(null);
+    setPendingQuote(null);
+    try {
+      const state = useDraft.getState();
+      const currentSpec = draftSpec(state);
+      const assetReferences = state.referenceMode === "appletoken"
+        ? Array.from(new Set([
+            ...state.appleTokenAssets.map((asset) => asset.reference),
+            ...state.refImages.flatMap((ref) =>
+              ref.appleTokenAsset.state === "active"
+                ? [ref.appleTokenAsset.reference]
+                : []
+            ),
+          ]))
+        : [];
+      const quote = mockMode
+        ? {
+            quoteID: isAppleTokenVideoSpec(currentSpec) ? "mock-quote" : null,
+            price: 0,
+            available: 0,
+            estimated: false,
+            expiresAt: new Date(Date.now() + 10 * 60_000).toISOString(),
+          }
+        : await quoteAppleToken(
+            currentSpec,
+            composedPrompt(state),
+            state.paramValues,
+            state.refImages.map((ref) => ref.encoded.bytes),
+            state.endImage?.encoded.bytes ?? null,
+            assetReferences,
+            new AbortController().signal
+          );
+      setPendingQuote({ ...quote, fingerprint: appleTokenFingerprint(state) });
+    } catch (error) {
+      setQuoteError(error instanceof Error ? error.message : String(error));
+    } finally {
+      setStarting(false);
+    }
+  };
+
+  const confirmAppleToken = async () => {
+    if (!pendingQuote || starting) return;
+    const state = useDraft.getState();
+    if (pendingQuote.fingerprint !== appleTokenFingerprint(state)) {
+      setQuoteError("The prompt, movement, image, or settings changed. Get a new quote.");
+      return;
+    }
+    if (Date.parse(pendingQuote.expiresAt) <= Date.now()) {
+      setPendingQuote(null);
+      setQuoteError("This quote expired. Get a new quote before generating.");
+      return;
+    }
+    setStarting(true);
+    setQuoteError(null);
+    try {
+      await startGeneration(
+        draftSpec(state),
+        composedPrompt(state),
+        {
+          ...state.paramValues,
+          movement_direction: state.movement.trim(),
+        },
+        state.refImages.map((ref) => ref.encoded.bytes),
+        state.endImage?.encoded.bytes ?? null,
+        {
+          quoteID: pendingQuote.quoteID,
+          quotedPrice: pendingQuote.price,
+        }
+      );
+      setPendingQuote(null);
     } finally {
       setStarting(false);
     }
@@ -284,19 +569,119 @@ function GenerateBar() {
         </div>
       )}
       {blockedReason && <div className="blocked-reason">{blockedReason}</div>}
+      {quoteError && <div className="error-text">{quoteError}</div>}
+      {isAppleToken && pendingQuote && (
+        <div className={`quote-confirmation${quoteIsStale ? " stale" : ""}`}>
+          <div>
+            <div className="quote-title">
+              {quoteIsStale
+                ? tr("Quote needs refreshing", "報價需要更新")
+                : tr("Ready for your confirmation", "等待你的確認")}
+            </div>
+            <div className="quote-detail">
+              {quoteIsStale
+                ? tr(
+                    "Something changed. Nothing will be submitted until you get a new quote.",
+                    "內容已變更。重新取得報價前不會送出任何生成。"
+                  )
+                : tr(
+                    `Exact price $${pendingQuote.price.toFixed(5)}. Nothing has been submitted yet.`,
+                    `確切價格 $${pendingQuote.price.toFixed(5)}。目前尚未送出。`
+                  )}
+            </div>
+          </div>
+          <button
+            className="small-button"
+            onClick={() => {
+              setPendingQuote(null);
+              setQuoteError(null);
+            }}
+          >
+            {tr("Cancel", "取消")}
+          </button>
+        </div>
+      )}
       <div className="generate-row">
         <div>
-          <div className="cost-label">{tr("Estimated cost", "預估費用")}</div>
-          <div className="cost-value">{cost > 0 ? `~$${cost.toFixed(2)}` : "~$?"}</div>
+          <div className="cost-label">
+            {isAppleToken ? tr("AppleToken price", "AppleToken 價格") : tr("Estimated cost", "預估費用")}
+          </div>
+          <div className="cost-value">
+            {isAppleToken
+              ? pendingQuote && !quoteIsStale
+                ? `$${pendingQuote.price.toFixed(5)}`
+                : tr("Quote required", "需要先報價")
+              : cost > 0
+                ? `~$${cost.toFixed(2)}`
+                : "~$?"}
+          </div>
         </div>
         <button
           className="generate-button"
           disabled={blockedReason !== null || starting}
-          onClick={() => void generate()}
+          onClick={() =>
+            void (isAppleToken
+              ? pendingQuote && !quoteIsStale
+                ? confirmAppleToken()
+                : requestQuote()
+              : generateFAL())
+          }
         >
-          ✦ {tr("Generate", "生成")}
+          {starting
+            ? tr("Working…", "處理中…")
+            : isAppleToken
+              ? pendingQuote && !quoteIsStale
+                ? tr("Confirm & generate", "確認並生成")
+                : tr("Get exact quote", "取得確切報價")
+              : `✦ ${tr("Generate", "生成")}`}
         </button>
       </div>
     </div>
   );
+}
+
+type DraftSnapshot = ReturnType<typeof useDraft.getState>;
+
+function composedPrompt(state: DraftSnapshot): string {
+  let prompt = state.prompt.trim();
+  const hasReferences =
+    state.refImages.length > 0 || state.appleTokenAssets.length > 0;
+  if (state.mode === "video" && hasReferences) {
+    if (state.referencePurpose === "subject") {
+      prompt +=
+        "\n\nReference intent: Preserve the supplied character or object identity. Do not treat the reference image as the opening frame or copy its composition.";
+    } else if (state.referencePurpose === "style") {
+      prompt +=
+        "\n\nReference intent: Use the supplied image only for visual style, palette, lighting, and scene direction. Do not treat it as the opening frame or copy its composition.";
+    }
+  }
+  const movement = state.movement.trim();
+  if (movement) {
+    prompt += `\n\nMovement direction: ${movement}`;
+  }
+  if (hasAnnotatedRefs(state)) {
+    prompt +=
+      "\n\nThe reference image contains red markup (arrows, circles, sketch lines, handwritten notes). Treat these markings as precise editing instructions for the marked areas. Do not include any of the red markup in the final output.";
+  }
+  return prompt;
+}
+
+function appleTokenFingerprint(state: DraftSnapshot): string {
+  return JSON.stringify({
+    model: draftSpec(state).id,
+    prompt: state.prompt.trim(),
+    movement: state.movement.trim(),
+    parameters: state.paramValues,
+    referencePurpose: state.referencePurpose,
+    referenceMode: state.referenceMode,
+    platformAssets: state.appleTokenAssets.map((asset) => asset.id),
+    refs: state.refImages.map((ref) => ({
+      id: ref.id,
+      asset:
+        ref.appleTokenAsset.state === "active"
+          ? ref.appleTokenAsset.reference
+          : ref.appleTokenAsset.state,
+    })),
+    endRef: state.endImage?.id ?? null,
+  });
 }

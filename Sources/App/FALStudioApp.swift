@@ -18,6 +18,7 @@ struct FALStudioApp: App {
     var body: some Scene {
         WindowGroup {
             ContentView()
+                .task { await ModelStore.shared.appleToken.refresh() }
                 .environment(library)
                 .environment(generator)
                 .environment(draft)

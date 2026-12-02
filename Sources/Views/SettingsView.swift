@@ -111,6 +111,8 @@ private struct AppearanceSettingsView: View {
 
 struct GeneralSettingsView: View {
     @State private var apiKey: String = KeychainStore.load() ?? ""
+    @State private var appleKey = KeychainStore.appleTokenKey ?? ""
+    @State private var appleError = ""
     @State private var saveConfirmed = false
     @State private var lang = Lang.shared
     @AppStorage("mockMode") private var mockMode = false
@@ -126,6 +128,18 @@ struct GeneralSettingsView: View {
                     Text("English").tag("en")
                     Text("繁體中文").tag("zh-Hant")
                 }
+            }
+
+            Section("AppleToken") {
+                SecureField(tr("AppleToken API key", "AppleToken API 金鑰"), text: $appleKey)
+                Button(tr("Save and load models", "儲存並載入模型")) {
+                    do {
+                        try KeychainStore.saveAppleToken(appleKey)
+                        appleError = ""
+                        Task { await ModelStore.shared.appleToken.refresh() }
+                    } catch { appleError = error.localizedDescription }
+                }
+                Text(appleError.isEmpty ? ModelStore.shared.appleToken.status : appleError).font(.caption)
             }
 
             Section {

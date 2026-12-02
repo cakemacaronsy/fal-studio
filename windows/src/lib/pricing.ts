@@ -32,6 +32,19 @@ export const Pricing = {
     byResolution: { low: 0.013, medium: 0.05, high: 0.17, auto: 0.17 },
     base: 0.17,
   } as PricingRule,
+  // Ideogram V3 (fal, Oct 2026): $0.03 Turbo, $0.06 Balanced, $0.09 Quality.
+  ideogram: {
+    type: "perImage",
+    byResolution: { TURBO: 0.03, BALANCED: 0.06, QUALITY: 0.09 },
+    base: 0.06,
+  } as PricingRule,
+  // Qwen Image 3 (fal, Oct 2026): $0.04/image at 1K, $0.075/image at 2K.
+  // The aspect presets may render at up to 2K, so use the conservative tier.
+  qwenImage3: {
+    type: "perImage",
+    byResolution: {},
+    base: 0.075,
+  } as PricingRule,
   // Seedance 2.5 (fal, Aug 2026): 480p ~$0.2205/s, 720p ~$0.4730/s
   seedance25: {
     type: "perSecond",
@@ -118,7 +131,9 @@ export function estimateCost(
     case "flat":
       return rule.cost;
     case "perImage": {
-      const tier = stringValue(value("resolution")) ?? stringValue(value("quality"));
+      const tier = stringValue(value("resolution"))
+        ?? stringValue(value("quality"))
+        ?? stringValue(value("rendering_speed"));
       const rate = (tier !== null ? rule.byResolution[tier] : undefined) ?? rule.base;
       const count = intValue(value("num_images")) ?? 1;
       return rate * count;

@@ -27,7 +27,7 @@ nonisolated struct GalleryItem: Identifiable, Codable, Hashable, Sendable {
     var refFileNames: [String]      // refs/<id>-ref<N>.jpg copies of the inputs
     var endRefFileName: String?
     var videoRefFileNames: [String]? // refs/<id>-vref<N>.mp4 reference videos (optional: older items lack it)
-    let costEstimate: Double
+    var costEstimate: Double
     let createdAt: Date
     var status: ItemStatus
     var requestID: String?          // FAL queue request id (videos)

@@ -32,6 +32,13 @@ import { dataURI, imageThumbnail, pixelSize, videoThumbnail } from "./imageEncod
 import { notify } from "./platform";
 import { specFor } from "./catalog";
 import { tr } from "./lang";
+import {
+  appleTokenModelID,
+  AppleTokenClient,
+  GenerationApproval,
+  isAppleTokenSpec,
+  isAppleTokenVideoSpec,
+} from "./appleTokenClient";
 
 interface GenerationState {
   /** Live queue status per generating item ("IN_QUEUE", "IN_PROGRESS", ...). */
@@ -62,8 +69,9 @@ export const useGeneration = create<GenerationState>((set) => ({
 
 const controllers = new Map<string, AbortController>();
 
-async function makeClient(): Promise<FALClientLike> {
+async function makeClient(spec?: ModelSpec): Promise<FALClientLike> {
   if (useSettings.getState().mockMode) return new MockFALClient();
+  if (spec && isAppleTokenSpec(spec)) return new AppleTokenClient();
   const key = await effectiveKey();
   if (!key) throw FALError.noAPIKey();
   return new FALClient(key);
@@ -78,7 +86,7 @@ export async function improvePrompt(
   spec: ModelSpec,
   jsonMode: boolean
 ): Promise<string> {
-  const client = await makeClient();
+  const client = await makeClient(spec);
   const llm = useSettings.getState().improveModel.trim() || "deepseek/deepseek-chat";
   const system = improverSystemPrompt(spec, jsonMode, prompt);
   let improved = (await client.generateText(llm, system, prompt)).trim();
@@ -131,9 +139,15 @@ export async function startGeneration(
   rawPrompt: string,
   values: Record<string, JSONValue>,
   refDatas: Uint8Array[],
-  endRefData: Uint8Array | null
+  endRefData: Uint8Array | null,
+  approval?: GenerationApproval
 ): Promise<void> {
-  const prompt = applyOrientationHint(rawPrompt, spec, values);
+  if (isAppleTokenSpec(spec) && !approval) throw new Error("Get an AppleToken quote before generating.");
+  // AppleToken quotes lock the exact user-visible prompt. Do not append a
+  // hidden orientation sentence after the user approves that quote.
+  const prompt = isAppleTokenSpec(spec)
+    ? rawPrompt
+    : applyOrientationHint(rawPrompt, spec, values);
   const id = crypto.randomUUID();
   const refNames: string[] = [];
   for (let index = 0; index < refDatas.length; index++) {
@@ -163,13 +177,13 @@ export async function startGeneration(
     parameters: values,
     refFileNames: refNames,
     endRefFileName: endName,
-    costEstimate: estimateCost(spec, values),
+    costEstimate: approval?.quotedPrice ?? estimateCost(spec, values),
     createdAt: new Date().toISOString(),
     status: { state: "generating" },
     requestID: null,
   };
   useLibrary.getState().appendItem(item);
-  launch(id, spec, prompt, values, refDatas, endRefData);
+  launch(id, spec, prompt, values, refDatas, endRefData, approval);
 }
 
 // MARK: Cancel / Retry
@@ -206,7 +220,8 @@ function launch(
   prompt: string,
   values: Record<string, JSONValue>,
   refDatas: Uint8Array[],
-  endRefData: Uint8Array | null
+  endRefData: Uint8Array | null,
+  approval?: GenerationApproval
 ): void {
   const controller = new AbortController();
   controllers.set(itemID, controller);
@@ -214,14 +229,22 @@ function launch(
 
   void (async () => {
     try {
-      const client = await makeClient();
-      const payload = buildPayload(
-        spec,
-        prompt,
-        values,
-        refDatas.map((b) => dataURI(b)),
-        endRefData ? dataURI(endRefData) : null
-      );
+      const client = await makeClient(spec);
+      let payload: Record<string, JSONValue>;
+      if (isAppleTokenVideoSpec(spec)) {
+        payload = { quote_id: approval?.quoteID ?? "" };
+      } else {
+        payload = buildPayload(
+            spec,
+            prompt,
+            values,
+            refDatas.map((b) => dataURI(b)),
+            endRefData ? dataURI(endRefData) : null
+          );
+        if (isAppleTokenSpec(spec)) {
+          payload.model = appleTokenModelID(spec.endpoint);
+        }
+      }
 
       const onUpdate = (status: string | null, requestID: string | null) => {
         if (status) useGeneration.getState().setStatus(itemID, status);
@@ -238,6 +261,7 @@ function launch(
         );
       } catch (error) {
         if (
+          !isAppleTokenSpec(spec) &&
           error instanceof FALError &&
           error.isModerationBlock &&
           isSeedanceImageToVideo(spec) &&

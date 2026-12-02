@@ -30,8 +30,16 @@ final class GenerationManager {
         tasks[id] != nil
     }
 
-    private func makeClient() throws -> any FALClientProtocol {
+    private func makeClient(spec: ModelSpec? = nil, itemID: UUID? = nil) throws -> any FALClientProtocol {
         if mockMode { return MockFALClient() }
+        if spec?.id.hasPrefix("appletoken-") == true {
+            guard let key = KeychainStore.appleTokenKey else { throw MediaAPIError.message("Add your AppleToken key in Settings.") }
+            return AppleTokenClient(apiKey: key) { [weak self] price in
+                guard let self, let itemID, var item = self.library.item(id: itemID) else { return }
+                item.costEstimate = price
+                self.library.update(item)
+            }
+        }
         guard let key = KeychainStore.effectiveKey else { throw FALError.noAPIKey }
         return FALClient(apiKey: key)
     }
@@ -178,7 +186,7 @@ final class GenerationManager {
         let task = Task { [weak self] in
             guard let self else { return }
             do {
-                let client = try self.makeClient()
+                let client = try self.makeClient(spec: spec, itemID: itemID)
 
                 let payload = PayloadBuilder.build(
                     spec: spec,

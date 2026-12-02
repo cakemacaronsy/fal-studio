@@ -34,6 +34,14 @@ struct ControlPanelView: View {
                 .padding(16)
         }
         .background(theme.background)
+        .onChange(of: ModelStore.shared.appleToken.specs.map(\.id)) { _, _ in
+            let models = ModelStore.shared.appleToken.specs
+            if draft.modelID.hasPrefix("appletoken-") && !models.contains(where: { $0.id == draft.modelID }) {
+                draft.selectModel(ModelCatalog.defaultFamilyID(for: draft.mode))
+            }
+            if !generator.hasAPIKey, !draft.modelID.hasPrefix("appletoken-"),
+               let first = models.first(where: { $0.kind == draft.mode }) { draft.selectModel(first.id) }
+        }
     }
 
     private var modelPicker: some View {
@@ -314,7 +322,9 @@ struct GenerateBar: View {
     @Environment(GenerationManager.self) private var generator
 
     private var blockedReason: String? {
-        if !generator.mockMode && !generator.hasAPIKey {
+        if draft.spec.id.hasPrefix("appletoken-") {
+            if !generator.mockMode && KeychainStore.appleTokenKey == nil { return tr("Add your AppleToken key in Settings", "請在設定加入 AppleToken 金鑰") }
+        } else if !generator.mockMode && !generator.hasAPIKey {
             return tr("Add your FAL key in Settings (⌘,)", "請在設定（⌘,）加入你的 FAL 金鑰")
         }
         if draft.prompt.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
@@ -325,7 +335,7 @@ struct GenerateBar: View {
         }
         // Families always have a no-reference variant; only custom models can
         // strictly require reference images.
-        if ModelCatalog.family(id: draft.modelID) == nil {
+        if ModelCatalog.family(id: draft.modelID) == nil && !draft.spec.id.hasPrefix("appletoken-") {
             switch draft.spec.refImages {
             case .startEnd where draft.refImages.isEmpty:
                 return tr("Drop a start-frame image.", "請拖入起始畫格圖片。")
@@ -379,7 +389,7 @@ struct GenerateBar: View {
                         endRefData: draft.endImage?.encoded.data
                     )
                 } label: {
-                    Label(tr("Generate", "生成"), systemImage: "sparkles")
+                    Label(draft.spec.id.hasPrefix("appletoken-") && !generator.mockMode ? tr("Get AppleToken quote", "取得 AppleToken 報價") : tr("Generate", "生成"), systemImage: "sparkles")
                         .font(.body.weight(.semibold))
                         .padding(.horizontal, 10)
                         .padding(.vertical, 4)

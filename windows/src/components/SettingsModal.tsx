@@ -1,6 +1,7 @@
 // Port of Sources/Views/SettingsView.swift (General tab) — language, FAL key,
 // improve-prompt LLM, updates, and mock mode.
 
+import { readTextIfExists, writeText, removeFile } from "../lib/platform";
 import { useEffect, useState } from "react";
 import { useSettings } from "../lib/settings";
 import { loadStoredKey, saveKey } from "../lib/keyStore";
@@ -8,13 +9,16 @@ import { checkForUpdates, openRemoteUpdate, useUpdater } from "../lib/updater";
 import { defaultImproveLLM } from "../lib/improver";
 import { tr } from "../lib/lang";
 
-export default function SettingsModal({ onClose }: { onClose: () => void }) {
+export default function SettingsModal({ onClose, onAppleTokenSaved }: { onClose: () => void; onAppleTokenSaved: () => void }) {
   const settings = useSettings();
   const updater = useUpdater();
+  const [appleKey, setAppleKey] = useState("");
+  const [appleStatus, setAppleStatus] = useState("");
   const [apiKey, setApiKey] = useState("");
   const [saveConfirmed, setSaveConfirmed] = useState(false);
 
   useEffect(() => {
+    void readTextIfExists("appletoken_key").then(key => setAppleKey(key ?? ""));
     void loadStoredKey().then((key) => setApiKey(key ?? ""));
   }, []);
 
@@ -47,6 +51,23 @@ export default function SettingsModal({ onClose }: { onClose: () => void }) {
             </select>
           </div>
 
+          <div className="settings-section">
+            <h3>AppleToken API</h3>
+            <div className="settings-row">
+              <input className="text-input grow" type="password" aria-label="AppleToken API key"
+                value={appleKey} onChange={e => setAppleKey(e.target.value)} />
+              <button className="plain-button" onClick={async () => {
+                try {
+                  const key = appleKey.trim();
+                  if (key) await writeText("appletoken_key", key);
+                  else await removeFile("appletoken_key");
+                  setAppleStatus(tr("Saved", "已儲存"));
+                  onAppleTokenSaved();
+                } catch { setAppleStatus(tr("Could not save key", "無法儲存金鑰")); }
+              }}>{tr("Save and load models", "儲存並載入模型")}</button>
+            </div>
+            <div role="status">{appleStatus}</div>
+          </div>
           <div className="settings-section">
             <h3>{tr("FAL API Key", "FAL API 金鑰")}</h3>
             <div className="settings-row">

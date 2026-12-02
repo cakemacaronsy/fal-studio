@@ -1,8 +1,8 @@
 # FAL Studio
 
-A native macOS app for generating images and videos with [fal.ai](https://fal.ai)
+A Mac and Windows app for generating images and videos with AppleToken and [fal.ai](https://fal.ai)
 models — Grok Imagine, Seedream, GPT Image 2, Seedance, MiniMax, Kling, Wan,
-LTX — in one window. You bring your own fal.ai API key; the app ships with none.
+LTX — in one window. Use your own AppleToken key, fal.ai key, or both. AppleToken loads the image and video models available to your account and quotes each generation before submission.
 
 Left side is the control panel, right side is your gallery wall. Pick a model,
 type a prompt, press Generate. Drop an image in and the app automatically
@@ -10,6 +10,8 @@ switches to the right endpoint (image-to-video, edit, or multi-reference)
 without you having to know which is which.
 
 ## Install (no build required)
+
+On Windows x64, download and run the `.exe` installer from [Releases](https://github.com/cakemacaronsy/fal-studio/releases/latest). On Mac:
 
 1. Download the latest `FAL-Studio-*.dmg` from
    [Releases](https://github.com/cakemacaronsy/fal-studio/releases/latest).
@@ -22,7 +24,7 @@ without you having to know which is which.
      **Open Anyway**, confirm.
    - Or skip the dialogs entirely:
      `xattr -dr com.apple.quarantine "/Applications/FAL Studio.app"`
-4. Press **⌘,** and paste your fal.ai key (fal.ai → Dashboard → Keys).
+4. Open **Settings** (⌘, on Mac or ⚙ on Windows). Paste your AppleToken API key and choose **Save and load models**. Pick an **AppleToken** model for image or video. You can also save a fal.ai key for FAL models.
 
 Requires macOS 14 (Sonoma) or newer. Universal binary — Apple Silicon and Intel.
 
@@ -94,4 +96,4 @@ before you press the button.
   forbid unnotarized apps can't run it.
 - Prompt improvement (✨) and the model catalog follow each model's official
   fal.ai prompting guide, per model — not one generic template.
-- A Windows edition is in progress in a separate branch of work.
+- Windows x64 installers are published alongside each Mac release.

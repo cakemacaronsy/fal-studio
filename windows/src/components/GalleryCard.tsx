@@ -225,10 +225,14 @@ function FailedCard({
           className="plain-button"
           style={{ padding: "4px 10px", fontSize: 12 }}
           onClick={() => {
+            if (item.modelID.startsWith("appletoken-")) {
+              void useDraft.getState().loadItem(item);
+              return;
+            }
             void retryGeneration(item).then(() => deleteItem(item));
           }}
         >
-          {tr("Retry", "重試")}
+          {item.modelID.startsWith("appletoken-") ? tr("Review settings", "檢查設定") : tr("Retry", "重試")}
         </button>
         <button
           className="plain-button destructive"

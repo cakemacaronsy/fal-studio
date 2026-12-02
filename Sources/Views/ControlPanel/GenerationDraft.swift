@@ -67,7 +67,10 @@ final class GenerationDraft {
     func selectMode(_ newMode: MediaKind) {
         guard newMode != mode else { return }
         mode = newMode
-        selectModel(ModelCatalog.defaultFamilyID(for: newMode))
+        if (modelID.hasPrefix("appletoken-") || KeychainStore.effectiveKey == nil),
+           let first = ModelStore.shared.appleToken.specs.first(where: { $0.kind == newMode }) {
+            selectModel(first.id)
+        } else { selectModel(ModelCatalog.defaultFamilyID(for: newMode)) }
     }
 
     func selectModel(_ id: String) {

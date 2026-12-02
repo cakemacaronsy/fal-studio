@@ -34,11 +34,9 @@ INSTALL
 3. This approval is needed only once per version.
 
 YOUR OWN API KEY (required)
-This app ships with NO API key. Generations run on your own fal.ai account:
-1. Create an account at https://fal.ai and add billing.
-2. Go to fal.ai -> Dashboard -> Keys -> create a key.
-3. In FAL Studio press Cmd+, (Settings), paste the key, click Save.
-   The key is stored in a private file only your macOS account can read.
+Open Settings (Cmd+,) and enter your own AppleToken or fal.ai API key.
+For AppleToken, choose Save and load models, then pick an AppleToken image
+or video model in the main window. Studio shows a quote before submission.
 
 UPDATES
 The app checks this project's GitHub releases automatically and shows an
