@@ -146,7 +146,7 @@ final class RemoteMediaCatalog {
         let name = (row["ref"]?.stringValue ?? row["id"]?.stringValue ?? "").lowercased()
         let identifiers = ["id", "ref", "label", "upstream_model"].compactMap { row[$0]?.stringValue?.lowercased() }
         guard !identifiers.contains(where: { $0.contains("grok") || $0.contains("glm-image") || $0.contains("glm image") }),
-              !["gmi/flux2-dev", "gmi/flux2-klein", "gmi/bria-fibo-generate-1.5"].contains(name) else { return false }
+              !["gmi/z-image", "gmi/flux2-dev", "gmi/flux2-klein", "gmi/bria-fibo-generate-1.5"].contains(name) else { return false }
         if name == "gmi/kling-o1-image-to-video" { return false } // Provider rejects first frames on this ID.
         if ["lip-sync", "face-recognition", "avatar", "motion-control", "tts", "identify-face", "vcube-video-", "video-upscale", "minimax-h3-regeneration"].contains(where: name.contains) { return false }
         if kind == "image" {

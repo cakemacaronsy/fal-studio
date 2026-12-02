@@ -1,6 +1,6 @@
 # AppleToken Studio image and video models
 
-The December 2, 2026 catalog check found **57 image routes and 123 video routes** in AppleToken that match Studio’s generation controls. Connect your key to load the choices listed for your account. Provider availability can change between listing and generation.
+The December 2, 2026 catalog check found **55 image routes and 123 video routes** in AppleToken that match Studio’s generation controls. Connect your key to load the choices listed for your account. Provider availability can change between listing and generation.
 
 ## Image
 
@@ -10,11 +10,9 @@ The December 2, 2026 catalog check found **57 image routes and 123 video routes*
 | Dola-Seedream-5.0-lite | gmi/Dola-Seedream-5.0-lite |
 | Dola-Seedream-5.0-pro | gmi/Dola-Seedream-5.0-pro |
 | flux-kontext-pro | gmi/flux-kontext-pro |
-| flux2-dev | gmi/flux2-dev |
 | qwen-image-2512 | gmi/qwen-image-2512 |
 | wan2.7-image | gmi/wan2.7-image |
 | wan2.7-image-pro | gmi/wan2.7-image-pro |
-| z-image | gmi/z-image |
 | z-image-turbo | gmi/z-image-turbo |
 | MiniMax H3 Image | minimax/minimax-h3-image |
 | MiniMax H3 Image Highspeed | minimax/minimax-h3-image-highspeed |
