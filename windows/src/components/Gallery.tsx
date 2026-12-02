@@ -139,7 +139,7 @@ export default function Gallery() {
       )}
 
       {selectedItem && (
-        <ItemDetailSheet item={selectedItem} onClose={() => setSelectedID(null)} />
+        <ItemDetailSheet key={selectedItem.id} item={selectedItem} onClose={() => setSelectedID(null)} />
       )}
     </div>
   );

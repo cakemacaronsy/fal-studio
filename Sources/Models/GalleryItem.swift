@@ -1,3 +1,4 @@
+// Usage: Defines persisted gallery items and project names.
 import Foundation
 
 nonisolated enum ItemStatus: Codable, Hashable, Sendable {
@@ -25,8 +26,16 @@ nonisolated struct GalleryItem: Identifiable, Codable, Hashable, Sendable {
     let parameters: [String: JSONValue]
     var refFileNames: [String]      // refs/<id>-ref<N>.jpg copies of the inputs
     var endRefFileName: String?
+    var videoRefFileNames: [String]? // refs/<id>-vref<N>.mp4 reference videos (optional: older items lack it)
     let costEstimate: Double
     let createdAt: Date
     var status: ItemStatus
     var requestID: String?          // FAL queue request id (videos)
+    var isHidden: Bool? = nil       // Older galleries omit this field.
+    var projectID: UUID? = nil
+}
+
+nonisolated struct GalleryProject: Identifiable, Codable, Hashable, Sendable {
+    let id: UUID
+    let name: String
 }

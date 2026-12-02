@@ -1,19 +1,20 @@
-// Usage: Displays a single gallery item on a rounded Studio surface.
+// Usage: GalleryCardView displays saved media and retry availability for its current provider route.
 import SwiftUI
 
 /// One card on the gallery wall: thumbnail with hover Download/Delete for
 /// finished works, a spinner card while generating, error card on failure.
 struct GalleryCardView: View {
-    @Environment(\.studioTheme) private var theme
     let item: GalleryItem
     let onSelect: () -> Void
+    let onDelete: () -> Void
 
+    @Environment(\.studioTheme) private var theme
     @Environment(LibraryStore.self) private var library
     @Environment(GenerationManager.self) private var generator
     @Environment(GenerationDraft.self) private var draft
     @State private var isHovering = false
-    @State private var confirmDelete = false
     @State private var thumbnail: NSImage?
+    @State private var saveToast: (text: String, ok: Bool)?   // 2 s feedback after Save to Downloads
 
     private let cardHeight: CGFloat = 168
 
@@ -22,6 +23,7 @@ struct GalleryCardView: View {
             .frame(height: cardHeight)
             .frame(maxWidth: .infinity)
             .clipShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
+            .contentShape(RoundedRectangle(cornerRadius: 16, style: .continuous))
             .background(
                 RoundedRectangle(cornerRadius: 16, style: .continuous)
                     .fill(theme.surface)
@@ -32,14 +34,7 @@ struct GalleryCardView: View {
                     isHovering = hovering
                 }
             }
-            .confirmationDialog(tr("Delete this work?", "刪除這件作品？"), isPresented: $confirmDelete) {
-                Button(tr("Delete", "刪除"), role: .destructive) {
-                    library.delete(item)
-                }
-            } message: {
-                Text(tr("The file is removed from your gallery. This can't be undone.",
-                        "檔案將從作品牆移除，無法復原。"))
-            }
+
     }
 
     @ViewBuilder
@@ -58,20 +53,24 @@ struct GalleryCardView: View {
 
     private var completedCard: some View {
         ZStack(alignment: .topTrailing) {
-            Group {
-                if let thumbnail {
-                    Image(nsImage: thumbnail)
-                        .resizable()
-                        .aspectRatio(contentMode: .fill)
-                } else {
-                    Rectangle()
-                        .fill(Color(nsColor: .quaternarySystemFill))
-                        .overlay { ProgressView().controlSize(.small) }
-                }
+            Button(action: onSelect) {
+                Rectangle()
+                    .fill(Color(nsColor: .quaternarySystemFill))
+                    .overlay {
+                        if let thumbnail {
+                            Image(nsImage: thumbnail)
+                                .resizable()
+                                .aspectRatio(contentMode: .fill)
+                        } else {
+                            ProgressView().controlSize(.small)
+                        }
+                    }
+                    .clipped()
+                .contentShape(Rectangle())
             }
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-            .contentShape(Rectangle())
-            .onTapGesture(perform: onSelect)
+            .buttonStyle(.plain)
+            .accessibilityLabel(item.kind == .image ? tr("Open image", "開啟圖片") : tr("Open video", "開啟影片"))
+            .accessibilityValue(item.createdAt.formatted(date: .abbreviated, time: .shortened))
 
             if item.kind == .video {
                 videoBadge
@@ -91,16 +90,29 @@ struct GalleryCardView: View {
                             draft.useAsReference(fileURL: url)
                         }
                     }
-                    overlayButton("arrow.down.circle.fill",
+                    overlayButton(saveToast?.ok == true ? "checkmark.circle.fill" : "arrow.down.circle.fill",
                                   help: tr("Save to Downloads", "儲存到「下載」")) {
-                        _ = try? library.downloadToDownloads(item)
+                        saveToDownloads()
                     }
                     overlayButton("trash.circle.fill", help: tr("Delete", "刪除")) {
-                        confirmDelete = true
+                        onDelete()
                     }
                 }
                 .padding(8)
                 .transition(.opacity)
+            }
+
+            if let toast = saveToast {
+                Label(toast.text, systemImage: toast.ok ? "checkmark.circle.fill" : "exclamationmark.triangle.fill")
+                    .font(.caption.weight(.semibold))
+                    .foregroundStyle(.white)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 6)
+                    .background((toast.ok ? Color.green : Color.orange).opacity(0.85), in: Capsule())
+                    .padding(8)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                    .transition(.move(edge: .bottom).combined(with: .opacity))
+                    .allowsHitTesting(false)
             }
         }
         .task(id: item.thumbnailFileName ?? item.fileName) {
@@ -130,7 +142,26 @@ struct GalleryCardView: View {
         .help(help)
     }
 
+    /// Copy to ~/Downloads and flash a confirmation (or the error) on the card.
+    private func saveToDownloads() {
+        let result: (text: String, ok: Bool)
+        do {
+            let url = try library.downloadToDownloads(item)
+            result = (tr("Saved to Downloads · \(url.lastPathComponent)",
+                         "已儲存到「下載」· \(url.lastPathComponent)"), true)
+        } catch {
+            result = (tr("Save failed: \(error.localizedDescription)",
+                         "儲存失敗：\(error.localizedDescription)"), false)
+        }
+        withAnimation(.spring(duration: 0.3)) { saveToast = result }
+        Task {
+            try? await Task.sleep(for: .seconds(2))
+            withAnimation(.easeOut(duration: 0.25)) { saveToast = nil }
+        }
+    }
+
     private func loadThumbnail() {
+        thumbnail = nil
         if let url = library.thumbnailFileURL(for: item), let image = NSImage(contentsOf: url) {
             thumbnail = image
         } else if item.kind == .image,
@@ -202,11 +233,10 @@ struct GalleryCardView: View {
             HStack(spacing: 10) {
                 Button(tr("Retry", "重試")) {
                     generator.retry(item)
-                    library.delete(item)
                 }
                 .controlSize(.small)
                 Button(tr("Delete", "刪除"), role: .destructive) {
-                    confirmDelete = true
+                    onDelete()
                 }
                 .controlSize(.small)
             }

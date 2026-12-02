@@ -38,8 +38,16 @@ private struct AppearanceSettingsView: View {
                 .accessibilityLabel(candidate.title)
                 .accessibilityHint(candidate.subtitle(toppings: toppings))
                 .accessibilityAddTraits(theme == candidate ? .isSelected : [])
-                if theme == candidate {
-                    Toggle(candidate.toppingTitle, isOn: toppingBinding(for: candidate))
+                if theme == candidate && candidate == .herbRiceCake {
+                    Picker(tr("Filling", "內餡"), selection: toppingBinding(for: candidate)) {
+                        Text("紅豆").tag(false)
+                        Text("菜舖").tag(true)
+                    }
+                    .pickerStyle(.segmented)
+                    .frame(maxWidth: 300)
+                    .padding(.horizontal, 12)
+                } else if theme == candidate, let title = candidate.toppingTitle {
+                    Toggle(title, isOn: toppingBinding(for: candidate))
                         .toggleStyle(.switch)
                         .font(.callout)
                         .padding(.horizontal, 12)
@@ -53,9 +61,8 @@ private struct AppearanceSettingsView: View {
     }
 
     private func toppingBinding(for candidate: StudioTheme) -> Binding<Bool> {
-        Binding(get: { toppings & candidate.toppingMask != 0 }, set: { enabled in
-            if enabled { toppings |= candidate.toppingMask }
-            else { toppings &= ~candidate.toppingMask }
+        Binding(get: { candidate.toppingEnabled(in: toppings) }, set: { enabled in
+            if enabled != candidate.toppingEnabled(in: toppings) { toppings ^= candidate.toppingMask }
         })
     }
 

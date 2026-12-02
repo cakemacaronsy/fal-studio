@@ -245,8 +245,9 @@ struct ParameterChipsView: View {
                     }
                 }
             } label: {
-                chipLabel("\(trParam(param.label)) · \(draft.value(for: param).stringValue ?? "?")",
-                          highlighted: false)
+                let value = draft.value(for: param).stringValue ?? "?"
+                chipLabel("\(trParam(param.label)) · \(value)", highlighted: false,
+                          ratio: param.key == "aspect_ratio" ? value : nil)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -285,8 +286,15 @@ struct ParameterChipsView: View {
         }
     }
 
-    private func chipLabel(_ text: String, highlighted: Bool) -> some View {
-        Text(text)
+    private func chipLabel(_ text: String, highlighted: Bool, ratio: String? = nil) -> some View {
+        HStack(spacing: 5) {
+            if let ratio {
+                Image(nsImage: AspectGlyph.image(for: ratio))
+                    .renderingMode(.template)
+                    .accessibilityHidden(true)
+            }
+            Text(text)
+        }
             .font(.caption)
             .padding(.horizontal, 10)
             .padding(.vertical, 5)

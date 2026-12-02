@@ -9,7 +9,6 @@ struct ItemDetailSheet: View {
     @Environment(LibraryStore.self) private var library
     @Environment(GenerationDraft.self) private var draft
     @Environment(\.dismiss) private var dismiss
-    @State private var player: AVPlayer?
     @State private var savedToDownloads = false
 
     var body: some View {
@@ -24,7 +23,7 @@ struct ItemDetailSheet: View {
                 .frame(width: 280)
         }
         .frame(minWidth: 780, idealWidth: 900, minHeight: 520, idealHeight: 600)
-        .onDisappear { player?.pause() }
+
     }
 
     // MARK: Media
@@ -33,18 +32,7 @@ struct ItemDetailSheet: View {
     private var mediaPane: some View {
         if let url = library.mediaFileURL(for: item) {
             if item.kind == .video {
-                ZStack {
-                    if let player {
-                        PlayerView(player: player)
-                    } else {
-                        ProgressView()
-                    }
-                }
-                .task(id: item.id) {
-                    if player == nil {
-                        player = AVPlayer(url: url)
-                    }
-                }
+                PlayerView(url: url)
             } else if let image = NSImage(contentsOf: url) {
                 Image(nsImage: image)
                     .resizable()
