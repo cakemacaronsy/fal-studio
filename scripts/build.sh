@@ -1,5 +1,5 @@
 #!/bin/bash
-# Build FAL Studio.app (Release) into build/Build/Products/Release/
+# Build Night Market Studio.app (Release) into build/Build/Products/Release/
 set -euo pipefail
 cd "$(dirname "$0")/.."
 xcodegen generate
@@ -12,6 +12,6 @@ echo
 # Record where this build lives so the in-app updater finds it even if the
 # project folder moves.
 mkdir -p "$HOME/Library/Application Support/FAL Studio"
-echo "$(pwd)/build/Build/Products/Release/FAL Studio.app" \
+echo "$(pwd)/build/Build/Products/Release/Night Market Studio.app" \
   > "$HOME/Library/Application Support/FAL Studio/dev_build_path.txt"
-echo "Built: $(pwd)/build/Build/Products/Release/FAL Studio.app"
+echo "Built: $(pwd)/build/Build/Products/Release/Night Market Studio.app"

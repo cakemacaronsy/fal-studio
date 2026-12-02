@@ -48,10 +48,10 @@ export async function checkOnLaunch(): Promise<void> {
   const availability = useUpdater.getState().availability;
   if (availability.state === "remoteRelease") {
     void notify(
-      tr("FAL Studio update available", "FAL Studio 有可用更新"),
+      tr("Night Market Studio update available", "Night Market Studio 有可用更新"),
       tr(
-        "Open FAL Studio and click the update button in the toolbar.",
-        "打開 FAL Studio,點工具列的更新按鈕。"
+        "Open Night Market Studio and click the update button in the toolbar.",
+        "打開 Night Market Studio,點工具列的更新按鈕。"
       )
     );
   }

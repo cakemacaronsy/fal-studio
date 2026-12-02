@@ -46,9 +46,18 @@ struct ItemDetailSheet: View {
         }
     }
 
+    @ViewBuilder
     private var missingMedia: some View {
-        Text(tr("Media file missing", "找不到媒體檔案"))
-            .foregroundStyle(.secondary)
+        if item.kind == .image, let url = library.thumbnailFileURL(for: item),
+           let preview = NSImage(contentsOf: url) {
+            VStack {
+                Image(nsImage: preview).resizable().aspectRatio(contentMode: .fit)
+                Text(tr("Saved preview · original unavailable", "已儲存的預覽圖 · 原始檔無法開啟"))
+                    .foregroundStyle(.white)
+            }.padding(16)
+        } else {
+            Text(tr("Media file unavailable", "無法開啟媒體檔案")).foregroundStyle(.white)
+        }
     }
 
     // MARK: Metadata

@@ -142,7 +142,8 @@ export async function startGeneration(
   endRefData: Uint8Array | null,
   approval?: GenerationApproval
 ): Promise<void> {
-  if (isAppleTokenSpec(spec) && !approval) throw new Error("Get an AppleToken quote before generating.");
+  if (!isAppleTokenSpec(spec) || !specFor(spec.id)) throw new Error("Select an available AppleToken model.");
+  if (!approval) throw new Error("Get an AppleToken quote before generating.");
   // AppleToken quotes lock the exact user-visible prompt. Do not append a
   // hidden orientation sentence after the user approves that quote.
   const prompt = isAppleTokenSpec(spec)

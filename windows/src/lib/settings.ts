@@ -25,7 +25,7 @@ export const useSettings = create<SettingsState>()(
       lang: "en",
       mockMode: false,
       improveModel: defaultImproveLLM,
-      updateRepo: "cakemacaronsy/fal-studio",
+      updateRepo: "cakemacaronsy/night-market-studio",
       setLang: (lang) => set({ lang }),
       setMockMode: (mockMode) => set({ mockMode }),
       setImproveModel: (improveModel) => set({ improveModel }),

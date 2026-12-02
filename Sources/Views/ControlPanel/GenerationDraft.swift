@@ -30,10 +30,9 @@ final class GenerationDraft {
     /// images currently provided: none → text-to-x, one (or an end frame) →
     /// image-to-video, several → edit/reference variant.
     var spec: ModelSpec {
-        if let family = ModelCatalog.family(id: modelID) {
-            return ModelCatalog.spec(for: resolvedVariantID(of: family)) ?? ModelCatalog.all[0]
-        }
-        return ModelStore.shared.spec(for: modelID) ?? ModelCatalog.all[0]
+        ModelStore.shared.appleToken.specs.first { $0.id == modelID }
+            ?? ModelSpec(id: "", displayName: tr("No AppleToken models available", "沒有可用的 AppleToken 模型"), kind: mode,
+                         endpoint: "", queued: false, parameters: [], pricing: .flat(0))
     }
 
     private func resolvedVariantID(of family: ModelFamily) -> String {
@@ -67,23 +66,12 @@ final class GenerationDraft {
     func selectMode(_ newMode: MediaKind) {
         guard newMode != mode else { return }
         mode = newMode
-        if modelID.hasPrefix("appletoken-") {
-            selectModel(ModelStore.shared.appleToken.defaultID(for: newMode))
-        } else { selectModel(ModelCatalog.defaultFamilyID(for: newMode)) }
+        selectModel(ModelStore.shared.appleToken.defaultID(for: newMode))
     }
 
     func selectModel(_ id: String) {
-        // Normalize: family id stays; a concrete spec id (old gallery items)
-        // maps back to its family; custom ids stay as-is.
-        if ModelCatalog.family(id: id) != nil {
-            modelID = id
-        } else if let familyID = ModelCatalog.familyID(forSpecID: id) {
-            modelID = familyID
-        } else if ModelStore.shared.spec(for: id) != nil {
-            modelID = id
-        } else {
-            return
-        }
+        let catalog = ModelStore.shared.appleToken
+        modelID = catalog.specs.contains { $0.id == id && $0.kind == mode } ? id : catalog.defaultID(for: mode)
         // Trim reference images to the new model's capability.
         refImages = Array(refImages.prefix(max(maxRefImages, 0)))
         if !supportsEndFrame {
@@ -216,7 +204,7 @@ final class GenerationDraft {
            let candidate = catalog.specs.first(where: { $0.kind == .video && $0.refImages != .none && catalog.accountIDs?.contains($0.id) != false }) {
             return candidate.id
         }
-        return ModelCatalog.defaultFamilyID(for: .video)
+        return catalog.defaultID(for: .video)
     }
 
     func makeVideo(from fileURL: URL) {

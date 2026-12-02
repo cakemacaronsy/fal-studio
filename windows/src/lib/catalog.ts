@@ -338,7 +338,7 @@ const bundledCatalog = buildLiveAppleTokenCatalog(bundledModels);
 let accountFamilies: Set<string> | null = null;
 
 export function availableForKey(id: string): boolean {
-  return !id.startsWith("fam-appletoken-") || accountFamilies === null || accountFamilies.has(id);
+  return id.startsWith("fam-appletoken-") && (accountFamilies === null || accountFamilies.has(id));
 }
 
 export const allSpecs: ModelSpec[] = [
@@ -800,23 +800,7 @@ export function defaultModelID(kind: MediaKind): string {
 // (text-to-x / image-to-video / edit / reference) resolves automatically
 // from the reference images the user provides.
 
-export const families: ModelFamily[] = [
-  ...bundledCatalog.families,
-  { id: "fam-grok", displayName: "Grok Imagine v2", kind: "image", baseSpecID: "grok", multipleSpecID: "grok-edit" },
-  { id: "fam-seedream", displayName: "Seedream 5.0 Pro", kind: "image", baseSpecID: "seedream", multipleSpecID: "seedream-edit" },
-  { id: "fam-gpt", displayName: "GPT Image 2 (ChatGPT)", kind: "image", baseSpecID: "gpt-image", multipleSpecID: "gpt-image-edit" },
-  { id: "fam-ideogram", displayName: "Ideogram V3", kind: "image", baseSpecID: "ideogram", singleSpecID: "ideogram-remix", multipleSpecID: "ideogram-style" },
-  { id: "fam-qwen-image-3", displayName: "Qwen Image 3", kind: "image", baseSpecID: "qwen-image-3", multipleSpecID: "qwen-image-3-edit" },
-  { id: "fam-seedance25", displayName: "Seedance 2.5", kind: "video", baseSpecID: "seedance-25", startEndSpecID: "seedance-25-i2v" },
-  { id: "fam-seedance", displayName: "Seedance 2.0", kind: "video", baseSpecID: "seedance", startEndSpecID: "seedance-i2v", multipleSpecID: "seedance-ref" },
-  { id: "fam-seedance-fast", displayName: "Seedance 2.0 Fast", kind: "video", baseSpecID: "seedance-fast", startEndSpecID: "seedance-fast-i2v", multipleSpecID: "seedance-fast-ref" },
-  { id: "fam-minimax", displayName: "MiniMax H3", kind: "video", baseSpecID: "minimax", startEndSpecID: "minimax-i2v", multipleSpecID: "minimax-ref" },
-  { id: "fam-kling", displayName: "Kling v3 Pro", kind: "video", baseSpecID: "kling", startEndSpecID: "kling-i2v" },
-  { id: "fam-grok-video", displayName: "Grok Imagine Video", kind: "video", baseSpecID: "grok-video", startEndSpecID: "grok-video-i2v" },
-  { id: "fam-wan", displayName: "Wan 2.7", kind: "video", baseSpecID: "wan", startEndSpecID: "wan-i2v" },
-  { id: "fam-ltx-pro", displayName: "LTX-2.5 Pro", kind: "video", baseSpecID: "ltx-pro", startEndSpecID: "ltx-pro-i2v" },
-  { id: "fam-ltx-fast", displayName: "LTX-2.5 Fast", kind: "video", baseSpecID: "ltx-fast", startEndSpecID: "ltx-fast-i2v" },
-];
+export const families: ModelFamily[] = [...bundledCatalog.families];
 
 let appleTokenSpecCount = bundledCatalog.specs.length;
 let appleTokenFamilyCount = bundledCatalog.families.length;
@@ -829,10 +813,7 @@ export function replaceAppleTokenCatalog(models: AppleTokenCatalogModel[] | null
 } {
   const active = buildLiveAppleTokenCatalog(models ?? bundledModels);
   accountFamilies = models === null ? null : new Set(active.families.map(f => f.id));
-  const ids = new Set((models ?? []).map(m => m.id));
-  const live = models === null ? bundledCatalog : buildLiveAppleTokenCatalog([
-    ...models, ...bundledModels.filter(m => !ids.has(m.id))
-  ]);
+  const live = active;
   allSpecs.splice(0, appleTokenSpecCount, ...live.specs);
   families.splice(0, appleTokenFamilyCount, ...live.families);
   appleTokenSpecCount = live.specs.length;
@@ -854,6 +835,5 @@ export function familyIDForSpecID(specID: string): string | undefined {
 
 export function defaultFamilyID(kind: MediaKind): string {
   return families.find(f => f.kind === kind && f.id.startsWith("fam-appletoken-") && availableForKey(f.id))?.id
-    ?? bundledCatalog.families.find(f => f.kind === kind)?.id
-    ?? (kind === "image" ? "fam-grok" : "fam-seedance");
+    ?? "";
 }

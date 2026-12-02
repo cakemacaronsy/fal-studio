@@ -4,8 +4,9 @@
 
 import { useEffect, useState } from "react";
 import { GalleryItem } from "../lib/types";
-import { deleteItem, downloadToDownloads, mediaURL, thumbnailURL } from "../lib/library";
-import { cancelGeneration, retryGeneration, useGeneration } from "../lib/generation";
+import SavedImage from "./SavedImage";
+import { deleteItem, downloadToDownloads, mediaPath, thumbnailPath, thumbnailURL } from "../lib/library";
+import { cancelGeneration, useGeneration } from "../lib/generation";
 import { useDraft } from "../lib/draft";
 import { useSettings } from "../lib/settings";
 import { tr } from "../lib/lang";
@@ -82,9 +83,8 @@ function CompletedCard({
   useEffect(() => {
     let cancelled = false;
     void (async () => {
-      const url =
-        (await thumbnailURL(item)) ??
-        (item.kind === "image" ? await mediaURL(item) : null);
+      if (item.kind === "image") return;
+      const url = await thumbnailURL(item).catch(() => null);
       if (!cancelled) setThumb(url);
     })();
     return () => {
@@ -94,7 +94,9 @@ function CompletedCard({
 
   return (
     <>
-      {thumb ? (
+      {item.kind === "image" ? (
+        <SavedImage original={mediaPath(item)} thumbnail={thumbnailPath(item)} onClick={onSelect} />
+      ) : thumb ? (
         <img className="thumb" src={thumb} alt="" onClick={onSelect} />
       ) : (
         <div
@@ -102,7 +104,7 @@ function CompletedCard({
           style={{ cursor: "pointer", background: "var(--bg-fill)" }}
           onClick={onSelect}
         >
-          {item.kind === "video" ? <span style={{ fontSize: 28 }}>🎞</span> : <span className="spinner" />}
+          <span style={{ fontSize: 28 }}>🎞</span>
         </div>
       )}
       {item.kind === "video" && <div className="video-badge">▶</div>}
@@ -225,14 +227,10 @@ function FailedCard({
           className="plain-button"
           style={{ padding: "4px 10px", fontSize: 12 }}
           onClick={() => {
-            if (item.modelID.startsWith("appletoken-")) {
-              void useDraft.getState().loadItem(item);
-              return;
-            }
-            void retryGeneration(item).then(() => deleteItem(item));
+            void useDraft.getState().loadItem(item);
           }}
         >
-          {item.modelID.startsWith("appletoken-") ? tr("Review settings", "檢查設定") : tr("Retry", "重試")}
+          {tr("Review settings", "檢查設定")}
         </button>
         <button
           className="plain-button destructive"

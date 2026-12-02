@@ -73,7 +73,7 @@ export default function ControlPanel({
             </button>
           </div>
           <ModelPicker catalogRevision={appleTokenCatalog.revision} />
-          <button className="plain-button" onClick={() => void openExternalURL("https://github.com/cakemacaronsy/fal-studio/blob/main/MODELS.md")}>
+          <button className="plain-button" onClick={() => void openExternalURL("https://github.com/cakemacaronsy/night-market-studio/blob/main/MODELS.md")}>
             {tr("Browse all image and video models", "瀏覽所有圖片與影片模型")}
           </button>
         </div>
@@ -113,13 +113,6 @@ function ModelPicker({ catalogRevision }: { catalogRevision: number }) {
     const name = family.displayName.toLowerCase();
     return searchTerms.every((term) => name.includes(term));
   });
-  const appleTokenOptions = filtered.filter((family) =>
-    family.displayName.startsWith("AppleToken ·")
-  );
-  const falOptions = filtered.filter((family) =>
-    !family.displayName.startsWith("AppleToken ·")
-  );
-
   useEffect(() => {
     if (!open) return;
     const closeOutside = (event: PointerEvent) => {
@@ -185,7 +178,7 @@ function ModelPicker({ catalogRevision }: { catalogRevision: number }) {
         aria-expanded={open}
         onClick={() => setOpen((value) => !value)}
       >
-        <span className="model-picker-trigger-label">{selected?.displayName}</span>
+        <span className="model-picker-trigger-label">{selected?.displayName ?? tr("No AppleToken models available", "沒有可用的 AppleToken 模型")}</span>
         <svg viewBox="0 0 16 16" aria-hidden="true">
           <path d="m4 6 4 4 4-4" />
         </svg>
@@ -206,8 +199,7 @@ function ModelPicker({ catalogRevision }: { catalogRevision: number }) {
             />
           </div>
           <div className="model-picker-options">
-            {renderGroup("APPLETOKEN", appleTokenOptions)}
-            {renderGroup("FAL.AI", falOptions)}
+            {renderGroup("APPLETOKEN", filtered)}
             {filtered.length === 0 && (
               <div className="model-picker-empty">{tr("No matching models", "找不到符合的模型")}</div>
             )}
@@ -468,6 +460,7 @@ function GenerateBar() {
 
   const generateFAL = async () => {
     if (starting) return;
+    setQuoteError(null);
     setStarting(true);
     try {
       const state = useDraft.getState();
@@ -479,6 +472,8 @@ function GenerateBar() {
         state.refImages.map((r) => r.encoded.bytes),
         state.endImage?.encoded.bytes ?? null
       );
+    } catch (error) {
+      setQuoteError(error instanceof Error ? error.message : String(error));
     } finally {
       setStarting(false);
     }
@@ -557,6 +552,8 @@ function GenerateBar() {
         }
       );
       setPendingQuote(null);
+    } catch (error) {
+      setQuoteError(error instanceof Error ? error.message : String(error));
     } finally {
       setStarting(false);
     }

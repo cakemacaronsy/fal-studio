@@ -9,8 +9,6 @@ struct SettingsView: View {
                 .tabItem { Label(tr("General", "一般"), systemImage: "gearshape") }
             AppearanceSettingsView()
                 .tabItem { Label(tr("Appearance", "外觀"), systemImage: "paintpalette") }
-            ModelsSettingsView()
-                .tabItem { Label(tr("Models", "模型"), systemImage: "square.stack.3d.up") }
         }
         .frame(width: 480)
     }
@@ -243,8 +241,8 @@ struct GeneralSettingsView: View {
         } header: {
             Text(tr("Updates", "更新"))
         } footer: {
-            Text(tr("New versions come from this repo's GitHub Releases. Keep FAL Studio in your Applications folder so updates work.",
-                    "新版本來自此儲存庫的 GitHub Releases。請將 FAL Studio 放在「應用程式」資料夾，更新才能正常運作。"))
+            Text(tr("New versions come from this repo's GitHub Releases. Keep Night Market Studio in your Applications folder so updates work.",
+                    "新版本來自此儲存庫的 GitHub Releases。請將 Night Market Studio 放在「應用程式」資料夾，更新才能正常運作。"))
                 .font(.caption)
                 .foregroundStyle(.secondary)
         }

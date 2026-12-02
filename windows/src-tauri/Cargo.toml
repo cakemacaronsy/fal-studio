@@ -1,7 +1,7 @@
 [package]
 name = "fal-studio"
-version = "1.6.1"
-description = "FAL Studio — desktop client for fal.ai image/video generation"
+version = "1.8.0"
+description = "Night Market Studio — desktop client for AppleToken image/video generation"
 edition = "2021"
 
 [lib]

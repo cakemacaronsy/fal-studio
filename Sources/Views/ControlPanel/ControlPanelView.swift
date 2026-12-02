@@ -34,8 +34,8 @@ struct ControlPanelView: View {
                 .padding(16)
         }
         .background(theme.background)
-        .onChange(of: ModelStore.shared.appleToken.accountIDs) { _, ids in
-            if draft.modelID.hasPrefix("appletoken-"), ids?.contains(draft.modelID) == false {
+        .onChange(of: ModelStore.shared.appleToken.accountIDs) { _, _ in
+            if !ModelStore.shared.appleToken.specs.contains(where: { $0.id == draft.modelID }) {
                 draft.selectModel(ModelStore.shared.appleToken.defaultID(for: draft.mode))
             }
         }
@@ -58,7 +58,7 @@ struct ControlPanelView: View {
             }
             .labelsHidden()
             Link(tr("Browse all image and video models", "瀏覽所有圖片與影片模型"),
-                 destination: URL(string: "https://github.com/cakemacaronsy/fal-studio/blob/main/MODELS.md")!)
+                 destination: URL(string: "https://github.com/cakemacaronsy/night-market-studio/blob/main/MODELS.md")!)
                 .font(.caption)
         }
         .frame(maxWidth: .infinity, alignment: .leading)
@@ -324,6 +324,7 @@ struct GenerateBar: View {
     @Environment(GenerationManager.self) private var generator
 
     private var blockedReason: String? {
+        if draft.spec.id.isEmpty { return tr("No AppleToken models available for this mode.", "此模式沒有可用的 AppleToken 模型。") }
         if draft.spec.id.hasPrefix("appletoken-") {
             if ModelStore.shared.appleToken.accountIDs?.contains(draft.modelID) == false { return tr("Unavailable for this AppleToken key", "此 AppleToken 金鑰無法使用") }
             if !generator.mockMode && KeychainStore.appleTokenKey == nil { return tr("Add your AppleToken key in Settings", "請在設定加入 AppleToken 金鑰") }

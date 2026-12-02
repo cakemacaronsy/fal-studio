@@ -18,7 +18,6 @@ struct GalleryView: View {
 
         func matches(_ item: GalleryItem) -> Bool {
             if self == .failed { return item.status.isFailed }
-            guard !item.status.isFailed else { return false }
             switch self {
             case .all: return true
             case .images: return item.kind == .image

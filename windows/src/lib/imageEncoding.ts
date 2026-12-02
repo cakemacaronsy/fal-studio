@@ -49,6 +49,8 @@ export async function encodeForUpload(
 }
 
 export function mimeForBytes(bytes: Uint8Array): string {
+  if (bytes.length >= 12 && String.fromCharCode(...bytes.subarray(0, 4)) === "RIFF"
+      && String.fromCharCode(...bytes.subarray(8, 12)) === "WEBP") return "image/webp";
   // PNG magic number: 0x89 'P' 'N' 'G'
   return bytes.length >= 4 &&
     bytes[0] === 0x89 && bytes[1] === 0x50 && bytes[2] === 0x4e && bytes[3] === 0x47

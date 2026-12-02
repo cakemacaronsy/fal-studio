@@ -75,13 +75,13 @@ final class Updater {
     /// Set when the running copy can't update itself, so the UI can say why.
     var installLocationAdvice: String? {
         if isTranslocated {
-            return tr("Move FAL Studio into your Applications folder to enable updates (it is currently running from a temporary quarantine copy).",
-                      "請將 FAL Studio 移到「應用程式」資料夾才能更新（目前是從暫存的隔離副本執行）。")
+            return tr("Move Night Market Studio into your Applications folder to enable updates (it is currently running from a temporary quarantine copy).",
+                      "請將 Night Market Studio 移到「應用程式」資料夾才能更新（目前是從暫存的隔離副本執行）。")
         }
         if !Bundle.main.bundlePath.hasPrefix("/Applications/")
             && !Bundle.main.bundlePath.hasPrefix(NSHomeDirectory() + "/Applications/") {
-            return tr("Drag FAL Studio into your Applications folder to enable in-place updates.",
-                      "請將 FAL Studio 拖到「應用程式」資料夾，才能就地更新。")
+            return tr("Drag Night Market Studio into your Applications folder to enable in-place updates.",
+                      "請將 Night Market Studio 拖到「應用程式」資料夾，才能就地更新。")
         }
         return nil
     }
@@ -90,7 +90,7 @@ final class Updater {
     /// auto-discovers new releases; users can point elsewhere (or blank it)
     /// in Settings → Updates.
     var githubRepo: String {
-        get { UserDefaults.standard.string(forKey: "updateRepo") ?? "cakemacaronsy/fal-studio" }
+        get { UserDefaults.standard.string(forKey: "updateRepo") ?? "cakemacaronsy/night-market-studio" }
         set { UserDefaults.standard.set(newValue, forKey: "updateRepo") }
     }
 
@@ -189,8 +189,8 @@ final class Updater {
     func applyLocalUpdate() {
         guard canSelfReplace else {
             lastError = installLocationAdvice
-                ?? tr("This copy of FAL Studio can't update itself in place.",
-                      "此份 FAL Studio 無法就地更新。")
+                ?? tr("This copy of Night Market Studio can't update itself in place.",
+                      "此份 Night Market Studio 無法就地更新。")
             return
         }
         guard let dev = devBuildPath else {
@@ -255,9 +255,9 @@ final class Updater {
 
     private func notifyUpdateFound() {
         let content = UNMutableNotificationContent()
-        content.title = tr("FAL Studio update available", "FAL Studio 有可用更新")
-        content.body = tr("Open FAL Studio and click the update button in the toolbar.",
-                          "打開 FAL Studio，點工具列的更新按鈕。")
+        content.title = tr("Night Market Studio update available", "Night Market Studio 有可用更新")
+        content.body = tr("Open Night Market Studio and click the update button in the toolbar.",
+                          "打開 Night Market Studio，點工具列的更新按鈕。")
         UNUserNotificationCenter.current().add(
             UNNotificationRequest(identifier: "falstudio-update", content: content, trigger: nil))
     }

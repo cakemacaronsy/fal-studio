@@ -12,7 +12,6 @@ import {
   paramDefaultValue,
 } from "./types";
 import {
-  allSpecs,
   defaultFamilyID,
   familyFor,
   familyIDForSpecID,
@@ -150,7 +149,7 @@ export const useDraft = create<DraftState>((set, get) => ({
     // Normalize: family id stays; a concrete spec id (old gallery items)
     // maps back to its family.
     let modelID: string;
-    if (familyFor(id)) {
+    if (id === "" || familyFor(id)) {
       modelID = id;
     } else {
       const familyID = familyIDForSpecID(id);
@@ -539,7 +538,10 @@ function resolvedVariantID(state: DraftLike): string {
  *  images currently provided: none → text-to-x, one (or an end frame) →
  *  image-to-video, several → edit/reference variant. */
 export function draftSpec(state: DraftLike): ModelSpec {
-  return specFor(resolvedVariantID(state)) ?? allSpecs[0];
+  return specFor(resolvedVariantID(state)) ?? {
+    id: "", displayName: "No AppleToken models available", kind: state.mode, endpoint: "", queued: false,
+    refImages: {type: "none"}, parameters: [], pricing: {type: "flat", cost: 0}
+  };
 }
 
 /** Short label showing which endpoint the current inputs resolve to. */

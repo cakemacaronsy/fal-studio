@@ -14,6 +14,7 @@ struct GalleryCardView: View {
     @Environment(GenerationDraft.self) private var draft
     @State private var isHovering = false
     @State private var thumbnail: NSImage?
+    @State private var previewChecked = false
     @State private var saveToast: (text: String, ok: Bool)?   // 2 s feedback after Save to Downloads
 
     private let cardHeight: CGFloat = 168
@@ -61,6 +62,8 @@ struct GalleryCardView: View {
                             Image(nsImage: thumbnail)
                                 .resizable()
                                 .aspectRatio(contentMode: .fill)
+                        } else if previewChecked {
+                            Label(tr("Preview unavailable", "無法預覽"), systemImage: item.kind == .image ? "photo" : "film")
                         } else {
                             ProgressView().controlSize(.small)
                         }
@@ -161,6 +164,7 @@ struct GalleryCardView: View {
     }
 
     private func loadThumbnail() {
+        defer { previewChecked = true }
         thumbnail = nil
         if let url = library.thumbnailFileURL(for: item), let image = NSImage(contentsOf: url) {
             thumbnail = image
@@ -233,7 +237,7 @@ struct GalleryCardView: View {
             HStack(spacing: 10) {
                 Button(tr("Retry", "重試")) {
                     generator.retry(item)
-                }
+                }.disabled(!ModelStore.shared.appleToken.specs.contains { $0.id == item.modelID })
                 .controlSize(.small)
                 Button(tr("Delete", "刪除"), role: .destructive) {
                     onDelete()

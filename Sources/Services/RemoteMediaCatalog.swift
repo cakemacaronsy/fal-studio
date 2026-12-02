@@ -72,6 +72,9 @@ nonisolated struct MediaHTTP {
         if let message = providerError["message"]?.stringValue ?? result?["message"]?.stringValue,
            !message.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             let text = String(message.prefix(280))
+            if text.localizedCaseInsensitiveContains("currently inactive") || text.localizedCaseInsensitiveContains("not accepting requests") {
+                return text + ". Choose another model or try again later."
+            }
             return code == "validation_error" ? "This model can’t use these settings. \(text)" : text
         }
         if status >= 500 { return "The provider is temporarily unavailable (HTTP \(status)). Studio did not receive a result." }
@@ -110,7 +113,7 @@ final class RemoteMediaCatalog {
 
     func defaultID(for kind: MediaKind) -> String {
         specs.first { $0.kind == kind && accountIDs?.contains($0.id) != false }?.id
-            ?? specs.first { $0.kind == kind }?.id ?? ModelCatalog.defaultFamilyID(for: kind)
+            ?? specs.first { $0.kind == kind }?.id ?? ""
     }
 
     private(set) var status = ""
@@ -128,7 +131,7 @@ final class RemoteMediaCatalog {
             let live = rows.map(\.objectValue).filter(Self.supported).compactMap(Self.spec)
             let ids = Set(live.map(\.id))
             accountIDs = ids
-            specs = live + bundled.filter { !ids.contains($0.id) }
+            specs = live
             status = "AppleToken · \(live.count) " + tr("models", "個模型")
         } catch {
             if current == revision { specs = bundled; accountIDs = nil; status = error.localizedDescription }
@@ -141,6 +144,9 @@ final class RemoteMediaCatalog {
         if let status = row["status"]?.stringValue, status != "active" { return false }
         if row["availability"]?.objectValue["state"]?.stringValue == "unavailable" { return false }
         let name = (row["ref"]?.stringValue ?? row["id"]?.stringValue ?? "").lowercased()
+        let identifiers = ["id", "ref", "label", "upstream_model"].compactMap { row[$0]?.stringValue?.lowercased() }
+        guard !identifiers.contains(where: { $0.contains("grok") || $0.contains("glm-image") || $0.contains("glm image") }),
+              !["gmi/flux2-klein", "gmi/bria-fibo-generate-1.5"].contains(name) else { return false }
         if name == "gmi/kling-o1-image-to-video" { return false } // Provider rejects first frames on this ID.
         if ["lip-sync", "face-recognition", "avatar", "motion-control", "tts", "identify-face", "vcube-video-", "video-upscale", "minimax-h3-regeneration"].contains(where: name.contains) { return false }
         if kind == "image" {

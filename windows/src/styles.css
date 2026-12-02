@@ -1687,3 +1687,6 @@ select {
   background: var(--danger);
   color: #fff;
 }
+
+.detail-media { position: relative; }
+.saved-preview-label { position: absolute; bottom: 12px; padding: 4px 10px; background: #242424; color: white; border-radius: 8px; }

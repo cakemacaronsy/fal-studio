@@ -4,8 +4,8 @@ options:
   deploymentTarget:
     macOS: "14.0"
 settings:
-  PRODUCT_NAME: "FAL Studio"
-  MARKETING_VERSION: "1.6.1"
+  PRODUCT_NAME: "Night Market Studio"
+  MARKETING_VERSION: "1.8"
   CURRENT_PROJECT_VERSION: "1"
   SWIFT_VERSION: "6.0"
   SWIFT_APPROACHABLE_CONCURRENCY: "YES"
@@ -28,8 +28,8 @@ targets:
     info:
       path: Generated/Info.plist
       properties:
-        CFBundleDisplayName: FAL Studio
-        CFBundleName: FAL Studio
+        CFBundleDisplayName: Night Market Studio
+        CFBundleName: Night Market Studio
         CFBundleShortVersionString: "$(MARKETING_VERSION)"
         CFBundleVersion: "$(CURRENT_PROJECT_VERSION)"
         LSApplicationCategoryType: public.app-category.graphics-design

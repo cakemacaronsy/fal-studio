@@ -90,7 +90,7 @@ export default function App() {
       </aside>
       <main className="gallery-area">
         <div className="top-bar">
-          <h1 className="studio-title">FAL Studio</h1>
+          <h1 className="studio-title">Night Market Studio</h1>
           {availability.state === "remoteRelease" && (
             <button
               className="update-button"

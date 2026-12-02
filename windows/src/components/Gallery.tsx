@@ -102,7 +102,7 @@ export default function Gallery() {
             <span className="count-badge">{currentItems.length}</span>
           </div>
           <div className="gallery-grid">
-            {currentItems.map((item) => (
+            {[...currentItems].reverse().map((item) => (
               <GalleryCard
                 key={item.id}
                 item={item}

@@ -91,6 +91,7 @@ final class GenerationManager {
                values: [String: JSONValue],
                refDatas: [Data],
                endRefData: Data?) {
+        guard ModelStore.shared.appleToken.specs.contains(where: { $0.id == spec.id }) else { return }
         let prompt = Self.applyOrientationHint(to: rawPrompt, spec: spec, values: values)
         let id = UUID()
         var refNames: [String] = []

@@ -379,10 +379,16 @@ async function requestJSON(
   const response = await providerFetch(url, init);
   const text = await response.text();
   if (!response.ok) {
-    const detail = text.trim().slice(0, 500);
-    throw new Error(
-      `AppleToken returned HTTP ${response.status}${detail ? `: ${detail}` : ""}`
-    );
+    let message = "";
+    try {
+      const body = JSON.parse(text);
+      const detail = body?.error?.message ?? body?.message;
+      if (typeof detail === "string") message = detail.trim().slice(0, 280);
+    } catch { /* Some gateways return HTML errors. */ }
+    if (/currently inactive|not accepting requests/i.test(message)) {
+      throw new Error(message + ". Choose another model or try again later.");
+    }
+    throw new Error(message || `AppleToken could not complete the request (HTTP ${response.status}).`);
   }
   try {
     const parsed: unknown = JSON.parse(text);

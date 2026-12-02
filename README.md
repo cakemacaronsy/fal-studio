@@ -1,8 +1,6 @@
-# FAL Studio
+# Night Market Studio
 
-A Mac and Windows app for generating images and videos with AppleToken and [fal.ai](https://fal.ai)
-models — Grok Imagine, Seedream, GPT Image 2, Seedance, MiniMax, Kling, Wan,
-LTX — in one window. Use your own AppleToken key, fal.ai key, or both. AppleToken loads the image and video models available to your account and quotes each generation before submission.
+A Mac and Windows app for generating images and videos through AppleToken. Add your own AppleToken key to load your account’s catalog and quote each generation.
 
 Left side is the control panel, right side is your gallery wall. Pick a model,
 type a prompt, press Generate. Drop an image in and the app automatically
@@ -13,11 +11,11 @@ AppleToken is the default on Mac and Windows. The image and video pickers includ
 
 ## Install (no build required)
 
-On Windows x64, download and run the `.exe` installer from [Releases](https://github.com/cakemacaronsy/fal-studio/releases/latest). On Mac:
+On Windows x64, download and run the `.exe` installer from [Releases](https://github.com/cakemacaronsy/night-market-studio/releases/latest). On Mac:
 
-1. Download the latest `FAL-Studio-*.dmg` from
-   [Releases](https://github.com/cakemacaronsy/fal-studio/releases/latest).
-2. Open the DMG and **drag FAL Studio into the Applications shortcut**.
+1. Download the latest `Night-Market-Studio-*.dmg` from
+   [Releases](https://github.com/cakemacaronsy/night-market-studio/releases/latest).
+2. Open the DMG and **drag Night Market Studio into the Applications shortcut**.
    Install it in Applications — running it from the DMG or Downloads breaks
    in-app updates (macOS runs quarantined apps from a temporary read-only copy).
 3. First launch, macOS blocks it once because this free app isn't notarized:
@@ -25,8 +23,8 @@ On Windows x64, download and run the `.exe` installer from [Releases](https://gi
    - Open **System Settings → Privacy & Security**, scroll down, click
      **Open Anyway**, confirm.
    - Or skip the dialogs entirely:
-     `xattr -dr com.apple.quarantine "/Applications/FAL Studio.app"`
-4. Open **Settings** (⌘, on Mac or ⚙ on Windows). Paste your AppleToken API key and choose **Save and load models**. Pick an **AppleToken** model for image or video. You can also save a fal.ai key for FAL models.
+     `xattr -dr com.apple.quarantine "/Applications/Night Market Studio.app"`
+4. Open **Settings** (⌘, on Mac or ⚙ on Windows). Paste your AppleToken API key and choose **Save and load models**. Pick an **AppleToken** model for image or video. An optional fal.ai key powers prompt improvement.
 
 Requires macOS 14 (Sonoma) or newer. Universal binary — Apple Silicon and Intel.
 
@@ -42,10 +40,10 @@ Prerequisites (macOS only):
 - [XcodeGen](https://github.com/yonaskolb/XcodeGen): `brew install xcodegen`
 
 ```bash
-git clone https://github.com/cakemacaronsy/fal-studio.git
-cd fal-studio
+git clone https://github.com/cakemacaronsy/night-market-studio.git
+cd night-market-studio
 ./scripts/build.sh        # generates the Xcode project and builds Release
-open "build/Build/Products/Release/FAL Studio.app"
+open "build/Build/Products/Release/Night Market Studio.app"
 ```
 
 Other scripts:
@@ -53,7 +51,7 @@ Other scripts:
 | Script | What it does |
 |---|---|
 | `scripts/build.sh` | XcodeGen + `xcodebuild` Release build, stamped with a timestamp build number |
-| `scripts/package.sh` | Wraps the built app into `dist/FAL-Studio-<version>.dmg` |
+| `scripts/package.sh` | Wraps the built app into `dist/Night-Market-Studio-<version>.dmg` |
 | `scripts/release.sh <owner>/<repo>` | Builds, packages, and publishes a GitHub release (needs `gh auth login`) |
 
 Nothing in the build depends on paths outside the repo, so it works from any
@@ -77,19 +75,9 @@ Everything is local to your machine, per user:
 
 Keys and galleries do **not** sync between machines — set up each Mac once.
 
-## Adding models yourself
-
-fal ships new models constantly. **Settings → Models → Add model**: paste any
-fal endpoint path (e.g. `fal-ai/flux/dev`), choose image or video, say whether
-it takes reference images, and it appears in the model dropdown running on your
-own key. No app update needed.
-
 ## Costs
 
-The estimate next to Generate (e.g. `~$0.30`) is what fal.ai will bill **your**
-account for that generation. Video costs far more than images — a 20-second 4K
-LTX clip is a few dollars, while a Grok image is a few cents. Check the number
-before you press the button.
+Studio shows an AppleToken quote before submitting a generation.
 
 ## Notes
 

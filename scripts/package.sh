@@ -1,11 +1,11 @@
 #!/bin/bash
-# Package FAL Studio.app into a distributable DMG in dist/.
+# Package Night Market Studio.app into a distributable DMG in dist/.
 # The DMG contains the app, an Applications shortcut, and install notes.
 # No API key is ever bundled — each user adds their own in the app's Settings.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-APP="build/Build/Products/Release/FAL Studio.app"
+APP="build/Build/Products/Release/Night Market Studio.app"
 [ -d "$APP" ] || { echo "Build first: ./scripts/build.sh"; exit 1; }
 
 VERSION=$(defaults read "$(pwd)/$APP/Contents/Info" CFBundleShortVersionString 2>/dev/null || echo "1.0")
@@ -16,27 +16,25 @@ cp -R "$APP" "$STAGE/"
 ln -s /Applications "$STAGE/Applications"
 
 cat > "$STAGE/READ ME FIRST.txt" <<'EOF'
-FAL Studio — Install Notes
+Night Market Studio — Install Notes
 ==========================
 
 REQUIRES: macOS 14 (Sonoma) or newer. Apple Silicon and Intel both work.
 
 INSTALL
-1. Drag "FAL Studio" onto the "Applications" shortcut.
+1. Drag "Night Market Studio" onto the "Applications" shortcut.
 2. FIRST LAUNCH — macOS will block it once because this free app is not
    notarized by Apple ($99/yr program). This is expected. To approve it:
-   a. Double-click FAL Studio; when macOS says it can't verify it, click Done.
+   a. Double-click Night Market Studio; when macOS says it can't verify it, click Done.
    b. Open System Settings -> Privacy & Security, scroll down, and click
-      "Open Anyway" next to the FAL Studio message, then confirm.
+      "Open Anyway" next to the Night Market Studio message, then confirm.
    (On macOS 13/14 you can instead right-click the app -> Open -> Open.)
    Terminal alternative that skips all dialogs:
-   xattr -dr com.apple.quarantine "/Applications/FAL Studio.app"
+   xattr -dr com.apple.quarantine "/Applications/Night Market Studio.app"
 3. This approval is needed only once per version.
 
 YOUR OWN API KEY (required)
-Open Settings (Cmd+,) and enter your own AppleToken or fal.ai API key.
-For AppleToken, choose Save and load models, then pick an AppleToken image
-or video model in the main window. Studio shows a quote before submission.
+Open Settings (Cmd+,), paste your AppleToken key and choose Save and load models.
 
 UPDATES
 The app checks this project's GitHub releases automatically and shows an
@@ -47,16 +45,14 @@ Turn on "Mock mode" in Settings to explore the app with placeholder
 images/videos — no account or credits needed.
 
 COSTS
-The number next to Generate (e.g. ~$0.30) is an estimate of what fal.ai
-will charge YOUR account for that generation. Video is much pricier than
-images — check the estimate before generating.
+Review your AppleToken quote before submitting each generation.
 
 Your works are saved in:
 ~/Library/Application Support/FAL Studio/
 EOF
 
-DMG="dist/FAL-Studio-$VERSION.dmg"
+DMG="dist/Night-Market-Studio-$VERSION.dmg"
 rm -f "$DMG"
-hdiutil create -volname "FAL Studio" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
+hdiutil create -volname "Night Market Studio" -srcfolder "$STAGE" -ov -format UDZO "$DMG" >/dev/null
 rm -rf "$(dirname "$STAGE")"
 echo "Packaged: $(pwd)/$DMG"

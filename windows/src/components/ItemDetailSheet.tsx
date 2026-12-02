@@ -4,7 +4,8 @@
 import { useEffect, useState } from "react";
 import { GalleryItem, displayString } from "../lib/types";
 import { specFor } from "../lib/catalog";
-import { downloadToDownloads, mediaURL } from "../lib/library";
+import SavedImage from "./SavedImage";
+import { downloadToDownloads, mediaPath, thumbnailPath, mediaURL } from "../lib/library";
 import { useDraft } from "../lib/draft";
 import { useSettings } from "../lib/settings";
 import { tr } from "../lib/lang";
@@ -22,6 +23,7 @@ export default function ItemDetailSheet({
   const [saved, setSaved] = useState(false);
 
   useEffect(() => {
+    if (item.kind === "image") return;
     let cancelled = false;
     void mediaURL(item).then((u) => {
       if (!cancelled) setURL(u);
@@ -44,12 +46,10 @@ export default function ItemDetailSheet({
     <div className="modal-backdrop" onMouseDown={(e) => e.target === e.currentTarget && onClose()}>
       <div className="modal detail-sheet">
         <div className="detail-media">
-          {url ? (
-            item.kind === "video" ? (
-              <video src={url} controls autoPlay loop />
-            ) : (
-              <img src={url} alt="" />
-            )
+          {item.kind === "image" ? (
+            <SavedImage detail original={mediaPath(item)} thumbnail={thumbnailPath(item)} />
+          ) : url ? (
+            <video src={url} controls autoPlay loop />
           ) : (
             <span className="muted">{tr("Media file missing", "找不到媒體檔案")}</span>
           )}

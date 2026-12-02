@@ -112,13 +112,6 @@ final class ModelStore {
     /// the provided reference images), plus the user's custom models.
     func choices(for kind: MediaKind) -> [ModelChoice] {
         appleToken.specs.filter { $0.kind == kind }.map { ModelChoice(id: $0.id, displayName: $0.displayName) }
-        + ModelCatalog.families
-            .filter { $0.kind == kind }
-            .map { ModelChoice(id: $0.id, displayName: $0.displayName) }
-        + customModels
-            .filter { $0.kind == kind }
-            .map { ModelChoice(id: $0.specID,
-                               displayName: $0.displayName.isEmpty ? $0.endpoint : $0.displayName) }
     }
 
     func spec(for id: String) -> ModelSpec? {
