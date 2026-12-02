@@ -46,17 +46,13 @@ struct ControlPanelView: View {
             Text(tr("Model", "模型"))
                 .font(.system(.headline, design: .rounded))
                 .foregroundStyle(theme.ink)
-            Picker(tr("Model", "模型"), selection: Binding(
-                get: { draft.modelID },
-                set: { draft.selectModel($0) }
-            )) {
-                ForEach(ModelStore.shared.choices(for: draft.mode)) { choice in
-                    let unavailable = choice.id.hasPrefix("appletoken-") && ModelStore.shared.appleToken.accountIDs?.contains(choice.id) == false
-                    Label { Text(choice.displayName) } icon: { ModelIcon.image(for: choice.displayName) }
-                        .tag(choice.id).disabled(unavailable)
-                }
+            let rows = ModelStore.shared.choices(for: draft.mode).map { choice in
+                let unavailable = choice.id.hasPrefix("appletoken-") && ModelStore.shared.appleToken.accountIDs?.contains(choice.id) == false
+                return ModelMenuRow(id: choice.id, title: choice.displayName, model: choice.displayName, enabled: !unavailable)
             }
-            .labelsHidden()
+            ModelLogoMenu(rows: rows, selection: draft.modelID, placeholder: tr("Choose model", "選擇模型"),
+                          select: draft.selectModel)
+                .frame(maxWidth: .infinity)
             Link(tr("Browse all image and video models", "瀏覽所有圖片與影片模型"),
                  destination: URL(string: "https://github.com/cakemacaronsy/night-market-studio/blob/main/MODELS.md")!)
                 .font(.caption)
