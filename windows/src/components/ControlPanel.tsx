@@ -354,17 +354,20 @@ function ParamChip({ param }: { param: ParameterSpec }) {
 
   if (kind.type === "choice") {
     const current = stringValue(draft.paramValues[param.key]) ?? kind.defaultValue;
+    const hasShape = (value: string) => param.key === "aspect_ratio" ||
+      (["size", "image_size"].includes(param.key) && /^[1-9]\d*[x×][1-9]\d*$/i.test(value));
     return (
       <ChipMenu
+        icon={hasShape(current) ? <AspectGlyph ratio={current} /> : undefined}
         label={`${trParam(param.label)} · ${current}`}
         options={kind.options}
         isSelected={(o) => o === current}
         onSelect={(o) => draft.setValue(param.key, o)}
         renderOption={
-          param.key === "aspect_ratio"
+          kind.options.some(hasShape)
             ? (o) => (
                 <span style={{ display: "inline-flex", alignItems: "center", gap: 8 }}>
-                  <AspectGlyph ratio={o} />
+                  {hasShape(o) && <AspectGlyph ratio={o} />}
                   {o}
                 </span>
               )

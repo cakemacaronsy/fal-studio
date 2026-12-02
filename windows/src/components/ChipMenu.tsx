@@ -5,6 +5,7 @@ import { ReactNode, useEffect, useRef, useState } from "react";
 export default function ChipMenu({
   label,
   highlighted,
+  icon,
   options,
   isSelected,
   onSelect,
@@ -12,6 +13,7 @@ export default function ChipMenu({
 }: {
   label: string;
   highlighted?: boolean;
+  icon?: ReactNode;
   options: string[];
   isSelected: (option: string) => boolean;
   onSelect: (option: string) => void;
@@ -35,7 +37,7 @@ export default function ChipMenu({
         className={`chip${highlighted ? " on" : ""}`}
         onClick={() => setOpen((o) => !o)}
       >
-        {label}
+        {icon}{label}
       </button>
       {open && (
         <div className="menu-pop">
@@ -60,18 +62,16 @@ export default function ChipMenu({
 
 /** Shape glyph showing the output orientation at a glance (AspectGlyph port). */
 export function AspectGlyph({ ratio }: { ratio: string }) {
-  const parts = ratio.split(":").map(Number).filter((n) => Number.isFinite(n) && n > 0);
-  let width = 16;
-  let height = 12;
-  if (parts.length === 2) {
-    const [w, h] = parts;
-    if (w >= h) {
-      width = 16;
-      height = Math.max(6, Math.round((16 * h) / w));
-    } else {
-      height = 16;
-      width = Math.max(6, Math.round((16 * w) / h));
-    }
-  }
-  return <span className="aspect-glyph" style={{ width, height }} />;
+  const match = /^(\d+(?:\.\d+)?)[:x×](\d+(?:\.\d+)?)$/i.exec(ratio);
+  const w = Number(match?.[1]), h = Number(match?.[2]);
+  const scale = 18 / Math.max(w, h);
+  const width = w && h ? w * scale : 16;
+  const height = w && h ? h * scale : 16;
+  return (
+    <svg aria-hidden="true" className="aspect-glyph" viewBox="0 0 22 22" width="22" height="22">
+      <rect x={(22 - width) / 2} y={(22 - height) / 2} width={width} height={height}
+        rx="1.5" fill="none" stroke="currentColor" strokeWidth="1.6"
+        strokeDasharray={w && h ? undefined : "2.5 2"} />
+    </svg>
+  );
 }

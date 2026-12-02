@@ -4,7 +4,7 @@ import AppKit
 /// in the Aspect dropdown so the output orientation is visible at a glance.
 enum AspectGlyph {
     private static var cache: [String: NSImage] = [:]
-    private static let canvas = NSSize(width: 22, height: 15)
+    private static let canvas = NSSize(width: 22, height: 22)
 
     static func image(for ratio: String) -> NSImage {
         if let cached = cache[ratio] { return cached }
@@ -14,7 +14,7 @@ enum AspectGlyph {
     }
 
     private static func draw(ratio: String) -> NSImage {
-        let parts = ratio.split(separator: ":").compactMap { Double($0) }
+        let parts = ratio.components(separatedBy: CharacterSet(charactersIn: ":x×X")).compactMap { Double($0) }
         let isProportional = parts.count == 2 && parts[0] > 0 && parts[1] > 0
 
         let image = NSImage(size: canvas, flipped: false) { _ in
@@ -37,7 +37,7 @@ enum AspectGlyph {
                 rect = NSRect(x: (canvas.width - side) / 2, y: 1.5, width: side, height: side)
             }
             let path = NSBezierPath(roundedRect: rect, xRadius: 2, yRadius: 2)
-            path.lineWidth = 1.2
+            path.lineWidth = 1.6
             if !isProportional {
                 path.setLineDash([2.5, 2], count: 2, phase: 0)
             }

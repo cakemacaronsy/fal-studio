@@ -1605,10 +1605,12 @@ select {
 }
 
 .aspect-glyph {
-  display: inline-block;
-  border: 1.5px solid currentColor;
-  border-radius: 3px;
-  opacity: 0.75;
+  flex: none;
+  vertical-align: middle;
+}
+
+.chip .aspect-glyph {
+  margin-inline-end: 5px;
 }
 
 /* ---- Toolbar buttons ---- */

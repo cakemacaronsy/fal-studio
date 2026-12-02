@@ -240,7 +240,7 @@ struct ParameterChipsView: View {
                         draft.setValue(.string(option), for: param.key)
                     } label: {
                         let selected = draft.value(for: param).stringValue == option
-                        if param.key == "aspect_ratio" {
+                        if showsAspectIcon(param, value: option) {
                             // Shape glyph shows the output orientation at a glance.
                             Label {
                                 Text(selected ? "\(option) ✓" : option)
@@ -257,7 +257,7 @@ struct ParameterChipsView: View {
             } label: {
                 let value = draft.value(for: param).stringValue ?? "?"
                 chipLabel("\(trParam(param.label)) · \(value)", highlighted: false,
-                          ratio: param.key == "aspect_ratio" ? value : nil)
+                          ratio: showsAspectIcon(param, value: value) ? value : nil)
             }
             .menuStyle(.borderlessButton)
             .menuIndicator(.hidden)
@@ -294,6 +294,12 @@ struct ParameterChipsView: View {
             .menuIndicator(.hidden)
             .fixedSize()
         }
+    }
+
+    private func showsAspectIcon(_ param: ParameterSpec, value: String) -> Bool {
+        if param.key == "aspect_ratio" { return true }
+        return ["size", "image_size"].contains(param.key)
+            && value.range(of: #"^[1-9][0-9]*[x×X][1-9][0-9]*$"#, options: .regularExpression) != nil
     }
 
     private func chipLabel(_ text: String, highlighted: Bool, ratio: String? = nil) -> some View {
