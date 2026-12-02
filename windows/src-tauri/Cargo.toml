@@ -1,6 +1,6 @@
 [package]
 name = "fal-studio"
-version = "1.8.1"
+version = "1.8.2"
 description = "Night Market Studio — desktop client for AppleToken image/video generation"
 edition = "2021"
 

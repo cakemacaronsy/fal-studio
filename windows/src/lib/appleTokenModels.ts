@@ -19,7 +19,7 @@ export function parseModels(rows: JSONValue[]): AppleTokenCatalogModel[] {
     if (modality === "image" && !formats?.some(f => f === "url" || f === "b64_json")) continue;
     const ref = typeof value.ref === "string" ? value.ref : id;
     if ([ref, id, value.label, value.upstream_model].some(name => typeof name === "string" && /grok|glm[- ]image/i.test(name))) continue;
-    if (["gmi/flux2-klein", "gmi/bria-fibo-generate-1.5"].includes(ref.toLowerCase())) continue;
+    if (["gmi/flux2-dev", "gmi/flux2-klein", "gmi/bria-fibo-generate-1.5"].includes(ref.toLowerCase())) continue;
     if (ref.toLowerCase() === "gmi/kling-o1-image-to-video") continue;
     if (/minimax-h3-regeneration|lip-sync|face-recognition|avatar|motion-control|tts|identify-face|vcube-video-|video-upscale/i.test(ref)) continue;
     models.push({
